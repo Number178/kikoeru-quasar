@@ -1,7 +1,7 @@
 <template>
   <div>
     <!--没有搜索的情况下，显示最近播放作品-->
-    <RecentWorks v-if="!isAdvanceSearch && searchMetas.length == 0" />
+    <RecentWorks v-if="enableShowRecent && !isAdvanceSearch && searchMetas.length == 0" />
 
     <!--
       TODO: 当前版本的quasar的input在iOSsafari中输入中文时有bug，
@@ -326,6 +326,7 @@ export default {
 
     ...mapState('AudioPlayer', [
       'oldWorkCardUIStyle',
+      'enableShowRecent',
     ]),
   },
 

@@ -1,7 +1,7 @@
 import { LocalStorage } from 'quasar'
 import { Dark } from 'quasar'
 import getters from './getters'
-import { SWAP_SEEK_BUTTON_KEY, ENABLE_VISUALIZER_KEY, ENABLE_PIP_LYRICS, ENABLE_VIDEO_SOURCE_KEY, AI_SERVER_URL_KEY, OLD_WORK_CARD_UI_STYLE_KEY, DARK_MODE_KEY } from './state'
+import { SWAP_SEEK_BUTTON_KEY, ENABLE_VISUALIZER_KEY, ENABLE_PIP_LYRICS, ENABLE_VIDEO_SOURCE_KEY, AI_SERVER_URL_KEY, OLD_WORK_CARD_UI_STYLE_KEY, DARK_MODE_KEY, ENABLE_SHOW_RECENT_KEY } from './state'
 
 
 const DarkModeLoopMap = {}
@@ -249,7 +249,12 @@ const mutations = {
     state.darkMode = value
     LocalStorage.set(DARK_MODE_KEY, value)
     Dark.set(value)
-  }
+  },
+
+  SET_ENABLE_SHOW_RECENT: (state, value) => {
+    state.enableShowRecent = value
+    LocalStorage.set(ENABLE_SHOW_RECENT_KEY, value)
+  },
 }
 
 export default mutations

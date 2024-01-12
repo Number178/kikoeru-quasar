@@ -8,6 +8,17 @@
       <q-list>
         <q-item style="height: 70px;">
           <q-item-section>
+            <q-item-label>首页显示最近播放作品</q-item-label>
+            <q-item-label caption>选择是否在首页显示最近播放作品</q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <q-toggle :value="enableShowRecent" @input="changeEnableShowRecent" dense/>
+          </q-item-section>
+        </q-item>
+
+        <q-item style="height: 70px;">
+          <q-item-section>
             <q-item-label>深色模式设置</q-item-label>
           </q-item-section>
 
@@ -466,6 +477,7 @@ export default {
       'enableVideoSource',
       'enableVisualizer',
       'darkMode',
+      'enableShowRecent',
     ]),
   },
 
@@ -525,6 +537,10 @@ export default {
 
     changeEnableVisualizer(value) {
       this.$store.commit('AudioPlayer/SET_ENABLE_VISUALIZER', value);
+    },
+
+    changeEnableShowRecent(value) {
+      this.$store.commit('AudioPlayer/SET_ENABLE_SHOW_RECENT', value);
     }
   },
 
