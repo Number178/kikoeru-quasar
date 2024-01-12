@@ -1,6 +1,13 @@
 import { LocalStorage } from 'quasar'
+import { Dark } from 'quasar'
 import getters from './getters'
-import state, { SWAP_SEEK_BUTTON_KEY, ENABLE_VISUALIZER_KEY, ENABLE_PIP_LYRICS, ENABLE_VIDEO_SOURCE_KEY, AI_SERVER_URL_KEY, OLD_WORK_CARD_UI_STYLE_KEY } from './state'
+import { SWAP_SEEK_BUTTON_KEY, ENABLE_VISUALIZER_KEY, ENABLE_PIP_LYRICS, ENABLE_VIDEO_SOURCE_KEY, AI_SERVER_URL_KEY, OLD_WORK_CARD_UI_STYLE_KEY, DARK_MODE_KEY } from './state'
+
+
+const DarkModeLoopMap = {}
+DarkModeLoopMap[true] = false
+DarkModeLoopMap[false] = 'auto'
+DarkModeLoopMap['auto'] = true
 
 const mutations = {
   TOGGLE_HIDE (state) {
@@ -228,6 +235,21 @@ const mutations = {
     state.oldWorkCardUIStyle = value
     LocalStorage.set(OLD_WORK_CARD_UI_STYLE_KEY, value)
   },
+
+  SET_DARK_MODE: (state, value) => {
+    // value: true/false/'auto'
+    state.darkMode = value
+    LocalStorage.set(DARK_MODE_KEY, value)
+    Dark.set(value)
+  },
+
+  TOGGLE_DARK_MODE: (state) => {
+    const oldValue = state.darkMode
+    const value = DarkModeLoopMap[oldValue]
+    state.darkMode = value
+    LocalStorage.set(DARK_MODE_KEY, value)
+    Dark.set(value)
+  }
 }
 
 export default mutations

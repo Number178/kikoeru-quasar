@@ -8,6 +8,28 @@
       <q-list>
         <q-item style="height: 70px;">
           <q-item-section>
+            <q-item-label>深色模式设置</q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <q-btn-toggle
+              v-model="darkModeTemp"
+              no-caps
+              rounded
+              unelevated
+              toggle-color="primary"
+              text-color="primary"
+              :options="[
+                { label: '浅色模式', value: false },
+                { label: '深色模式', value: true },
+                { label: '跟随系统', value: 'auto' },
+              ]"
+            />
+          </q-item-section>
+        </q-item>
+
+        <q-item style="height: 70px;">
+          <q-item-section>
             <q-item-label>高级音频模式</q-item-label>
             <q-item-label caption>支持显示音频特效、左右声道反转等音频功能，建议在桌面浏览器中开启，移动端iOS设备会有声音播放bug</q-item-label>
           </q-item-section>
@@ -428,7 +450,13 @@ export default {
       loading: false,
       rewindSeekTime: '5',
       forwardSeekTime: '30',
-      
+      darkModeTemp: 'auto',
+    }
+  },
+
+  watch: {
+    darkModeTemp(newValue) {
+      this.$store.commit('AudioPlayer/SET_DARK_MODE', newValue);
     }
   },
 
@@ -437,6 +465,7 @@ export default {
       'oldWorkCardUIStyle',
       'enableVideoSource',
       'enableVisualizer',
+      'darkMode',
     ]),
   },
 
@@ -497,6 +526,10 @@ export default {
     changeEnableVisualizer(value) {
       this.$store.commit('AudioPlayer/SET_ENABLE_VISUALIZER', value);
     }
+  },
+
+  mounted() {
+    this.darkModeTemp = this.darkMode
   },
 
   created () {

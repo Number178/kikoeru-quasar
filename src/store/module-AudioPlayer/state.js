@@ -1,4 +1,5 @@
 import { LocalStorage } from 'quasar'
+import { Dark } from 'quasar'
 
 export const SWAP_SEEK_BUTTON_KEY = 'swap_seek_button'
 export const ENABLE_VISUALIZER_KEY = 'enable_visualizer'
@@ -6,6 +7,18 @@ export const ENABLE_PIP_LYRICS = 'enable_pip_lyrics'
 export const ENABLE_VIDEO_SOURCE_KEY = 'enable_video_source'
 export const AI_SERVER_URL_KEY = 'ai_server_url'
 export const OLD_WORK_CARD_UI_STYLE_KEY = 'old_work_card_ui_style_key'
+export const DARK_MODE_KEY = 'dark_mode_key'
+
+function getLocalDarkMode() {
+  let localDarkMode = LocalStorage.has(DARK_MODE_KEY)
+  ? LocalStorage.getItem(DARK_MODE_KEY)
+  : "auto";
+  if (![true, false, "auto"].includes(localDarkMode)) {
+    localDarkMode = "auto"
+  }
+  Dark.set(localDarkMode)
+  return localDarkMode
+}
 
 export default function () {
   return {
@@ -59,5 +72,7 @@ export default function () {
 
     // 是否切换回旧式的作品卡片，某些人需要直接展示所有tag，保留旧式UI的选项
     oldWorkCardUIStyle: LocalStorage.has(OLD_WORK_CARD_UI_STYLE_KEY) && LocalStorage.getItem(OLD_WORK_CARD_UI_STYLE_KEY),
+
+    darkMode: getLocalDarkMode(), // true, false, 'auto'
   }
 }
