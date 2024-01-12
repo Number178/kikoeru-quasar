@@ -9,6 +9,7 @@ import axios from "axios";
  * @param {number} id
  * @return {string}
  */
+const ID_TYPE_LIST = ["RJ", "BJ", "VJ"];
 const idSplitter = 1e12
 export function getIdType(id) {
   const t = typeof(id);
@@ -35,20 +36,31 @@ export function formatID(idDigit) {
     return `000000${idDigit}`.slice(-6);
   }
 }
+// 1 -> "RJ000001"
+// 1000000 -> "RJ01000000"
+// 1 * idSplitter + 1 -> "BJ000001"
+// 1 * idSplitter + 1000000 -> "BJ01000000"
+// 2 * idSplitter + 1 -> "VJ000001"
+// 2 * idSplitter + 1000000 -> "VJ01000000"
 export function idNumberToCode(id) {
   const idDigit = getIdDigit(id);
   const idType = getIdType(id);
-  const idPrefix = ["RJ", "BJ"][idType];
+  const idPrefix = ID_TYPE_LIST[idType];
   return `${idPrefix}${formatID(idDigit)}`;
 }
+// "RJ000000001" ->                  1
+// "BJ000000001" -> 1 * idSplitter + 1
+// "VJ000000001" -> 2 * idSplitter + 1
 export function codeToIdNumber(code) {
-  if (code.startsWith("RJ")) {
-    return parseInt(code.substr(2))
-  } else if (code.startsWith("BJ")) {
-    return 1 * idSplitter + parseInt(code.substr(2))
-  } else {
-    throw Error(`unkown code format: ${code}`)
+  const upcode = code.toUpperCase();
+  let idx = 0;
+  for (let type of ID_TYPE_LIST) {
+    if (upcode.startsWith(type)) {
+      return idx * idSplitter + parseInt(upcode.substr(2))
+    }
+    idx++
   }
+  throw Error(`unkown code format: ${code}`)
 }
 
 export function formatSeconds(seconds) {
