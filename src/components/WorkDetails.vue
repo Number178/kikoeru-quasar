@@ -169,7 +169,24 @@
         <q-tooltip>不包括递归的子目录音频</q-tooltip>
       </q-btn>
 
-      <q-btn dense @click="scanWorkFile" color="cyan q-mt-sm shadow-4 q-mx-xs q-px-sm" label="扫描本地文件" />
+      <q-btn-dropdown dense color="cyan q-mt-sm shadow-4 q-mx-xs q-px-sm" label="更多">
+        <q-list>
+          <q-item clickable v-close-popup @click="scanWorkFile">
+            <q-item-section>
+              <q-item-label>扫描本地文件</q-item-label>
+            </q-item-section>
+          </q-item>
+
+          <q-item clickable v-close-popup @click="fixGBKShiftJISEncodingBug(false)">
+            <q-item-section avatar>
+              <q-avatar icon="warning" text-color="negative"/>
+            </q-item-section>
+            <q-item-section>
+              <q-item-label>修复此作品下的GBK乱码问题</q-item-label>
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </q-btn-dropdown>
 
       <WriteReview v-if="showReviewDialog" @closed="processReview" :workid="metadata.id" :metadata="metadata"></WriteReview>
     </div>
@@ -339,6 +356,43 @@ export default {
         console.error(err);
         this.showErrNotif(err.message || err);
       }
+    },
+
+    async fixGBKShiftJISEncodingBugImpl() {
+      try {
+        const response = await this.$axios.post(`/api/work/fix/gbk/${this.metadata.id}`);
+        if (response.data.memo) {
+          this.$router.go(0);
+        }
+      } catch (err) {
+        console.error(err);
+        this.showErrNotif(err.message || err);
+      }
+    },
+
+    fixGBKShiftJISEncodingBug(isDoubleCheck) {
+      isDoubleCheck = isDoubleCheck || false;
+      // 打开的话，需要提示一些用户信息
+      this.$q.dialog({
+        title: isDoubleCheck ? '二次警告！此操作执行后将无法回退修改' : '警告！此操作执行后将无法回退修改',
+        message: isDoubleCheck
+          ? '你确定你知道在做什么吗？这个功能没有单独文件的乱码检测，而是强制所有文件名称转换编码，如果存在正常文件名字，则正常文件名字会被改乱掉，无法修复，请一定确保这个作品文件夹下只有乱码文件，因此造成的任何数据丢失，本软件概不负责'
+          : '乱码修复功能，解决ShiftJIS编码文件名在GBK环境下出现的乱码，此功能将作用于这个作品内部的所有子文件，包括递归的子文件夹，但是不包括最顶层的文件夹名字（就是顶层那个带RJ****文件夹名不会变，反正你也看不到这个文件夹的名字），所有作品文件夹内部文件的名字将会被修改，如果存在正常的文件名，则这个正常的文件名会被修改成错误的，请确保这个作品中只有乱码文件，然后再点击确定修改，无法保证的话，请勿使用本功能',
+        ok: {
+          label: isDoubleCheck ? '我知道，确认修改' : '确认修改',
+          color: 'negative',
+        },
+        cancel: {
+          label: "取消",
+          color: 'secondary',
+        },
+      }).onOk(() => {
+        if (isDoubleCheck) { // 双重保险
+          this.fixGBKShiftJISEncodingBugImpl();
+        } else {
+          this.fixGBKShiftJISEncodingBug(true);
+        }
+      })
     }
   }
 }
