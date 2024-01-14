@@ -1,7 +1,7 @@
 <template>
   <div>
     <!--没有搜索的情况下，显示最近播放作品-->
-    <RecentWorks v-if="!isAdvanceSearch && searchMetas.length == 0" />
+    <RecentWorks v-if="enableShowRecent && !isAdvanceSearch && searchMetas.length == 0" />
 
     <!--
       TODO: 当前版本的quasar的input在iOSsafari中输入中文时有bug，
@@ -162,7 +162,7 @@
         </q-list>
 
         <!--旧式的workCard展示-->
-        <div v-if="oldWorkCardUIStyle" class="row q-col-gutter-x-md q-col-gutter-y-lg">
+        <div v-else-if="oldWorkCardUIStyle" class="row q-col-gutter-x-md q-col-gutter-y-lg">
           <div class="col-xs-12 col-sm-6 col-md-4" v-for="work in works" :key="work.id"
             :class="detailMode ? 'col-lg-3 col-xl-2': 'col-lg-2 col-xl-2'"
           >
@@ -326,6 +326,7 @@ export default {
 
     ...mapState('AudioPlayer', [
       'oldWorkCardUIStyle',
+      'enableShowRecent',
     ]),
   },
 
