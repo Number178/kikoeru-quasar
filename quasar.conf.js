@@ -87,7 +87,7 @@ module.exports = function (ctx) {
         })
       },
       modern: true,
-      sourceMap: true,
+      sourceMap: process.env.NODE_ENV != 'production',
       devtool: 'source-map'
     },
 
