@@ -160,7 +160,9 @@
       </q-card>
     </q-dialog>
 
-    <SleepMode v-model="showTimer" />
+    
+    <SleepMode v-if="oldSleepTimerUIStyle" v-model="showTimer" />
+    <CountDownSleepMode v-else v-model="showTimer" />
 
     <q-page-container :class="{'page-container-style': isFullScreenPage, 'padding-bottom-play-bar': !isFullScreenPage}">
       <!-- <q-page padding> -->
@@ -191,6 +193,7 @@ import AudioPlayer from 'components/AudioPlayer'
 import LyricsBar from 'components/LyricsBar'
 import PIPLyrics from 'src/components/PIPLyrics'
 import SleepMode from 'components/SleepMode'
+import CountDownSleepMode from 'components/CountDownSleepMode'
 import NotifyMixin from '../mixins/Notification.js'
 import { mapMutations, mapState, mapGetters } from 'vuex'
 import { Dark } from 'quasar'
@@ -206,6 +209,7 @@ export default {
     AudioPlayer,
     LyricsBar,
     SleepMode,
+    CountDownSleepMode,
     PIPLyrics,
 },
 
@@ -328,6 +332,7 @@ export default {
       'playWorkId',
       'enablePIPLyrics',
       'darkMode',
+      'oldSleepTimerUIStyle',
     ]),
 
     ...mapGetters('AudioPlayer', [

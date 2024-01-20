@@ -326,19 +326,12 @@ export default {
       // 当目前的播放位置已更改时触发
       this.SET_CURRENT_TIME(this.player.currentTime)
       if (this.enablePIPLyrics) this.debouncedPlayLrc(false) // 开启桌面歌词后，用视频的time更新事件驱动歌词更新，false表示禁用掉LrcObject本身的事件更新
-      if (this.sleepMode && this.sleepTime) {
-        const currentTime = new Date()
-        const currentHourStr = currentTime.getHours().toString().padStart(2, '0')
-        const currentMinuteStr = currentTime.getMinutes().toString().padStart(2, '0')
-        const sleepHourStr = this.sleepTime.match(/\d+/g)[0]
-        const sleepMinuteStr = this.sleepTime.match(/\d+/g)[1]
-        if (currentHourStr === sleepHourStr && currentMinuteStr === sleepMinuteStr) {
-          this.PAUSE()
-          this.CLEAR_SLEEP_MODE()
-          // Persist sleep mode settings
-          this.$q.sessionStorage.set('sleepTime', null)
-          this.$q.sessionStorage.set('sleepMode', false)
-        }
+      if (this.sleepMode && this.sleepTime && Date.now() > this.sleepTime) {
+        // Persist sleep mode settings
+        this.$q.sessionStorage.set('sleepTime', null)
+        this.$q.sessionStorage.set('sleepMode', false)
+        this.PAUSE()
+        this.CLEAR_SLEEP_MODE()
       }
     },
 

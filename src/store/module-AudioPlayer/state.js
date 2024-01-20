@@ -9,6 +9,7 @@ export const AI_SERVER_URL_KEY = 'ai_server_url'
 export const OLD_WORK_CARD_UI_STYLE_KEY = 'old_work_card_ui_style_key'
 export const DARK_MODE_KEY = 'dark_mode_key'
 export const ENABLE_SHOW_RECENT_KEY = 'enable_show_recent_key'
+export const OLD_SLEEP_TIMER_UI_STYLE_KEY = 'old_sleep_timer_ui_style_key'
 
 function getLocalDarkMode() {
   let localDarkMode = LocalStorage.has(DARK_MODE_KEY)
@@ -73,6 +74,7 @@ export default function () {
 
     // 是否切换回旧式的作品卡片，某些人需要直接展示所有tag，保留旧式UI的选项
     oldWorkCardUIStyle: LocalStorage.has(OLD_WORK_CARD_UI_STYLE_KEY) && LocalStorage.getItem(OLD_WORK_CARD_UI_STYLE_KEY),
+    oldSleepTimerUIStyle: LocalStorage.has(OLD_SLEEP_TIMER_UI_STYLE_KEY) && LocalStorage.getItem(OLD_SLEEP_TIMER_UI_STYLE_KEY),
 
     // 黑色模式配置
     darkMode: getLocalDarkMode(), // true, false, 'auto'

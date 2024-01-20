@@ -71,6 +71,17 @@
             <q-toggle :value="oldWorkCardUIStyle" @input="changeOldWorkCardUIStyle" dense/>
           </q-item-section>
         </q-item>
+
+        <q-item style="height: 70px;">
+          <q-item-section>
+            <q-item-label>睡眠时钟设置模式</q-item-label>
+            <q-item-label caption>当前模式：{{ oldSleepTimerUIStyle ? "设定停止播放的时间点" : "按照分钟开始倒计时" }}</q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <q-toggle :value="oldSleepTimerUIStyle" @input="changeOldSleepTimerUIStyle" dense/>
+          </q-item-section>
+        </q-item>
       </q-list>
     </q-card>
     <q-card class="q-ma-md">
@@ -478,6 +489,7 @@ export default {
       'enableVisualizer',
       'darkMode',
       'enableShowRecent',
+      'oldSleepTimerUIStyle',
     ]),
   },
 
@@ -527,8 +539,11 @@ export default {
     },
 
     changeOldWorkCardUIStyle(value) {
-      console.log("change old work card ui to: ", value, typeof(value));
       this.$store.commit('AudioPlayer/SET_OLD_WORK_CARD_UI_STYLE', value);
+    },
+
+    changeOldSleepTimerUIStyle(value) {
+      this.$store.commit('AudioPlayer/SET_OLD_SLEEP_TIMER_UI_STYLE', value);
     },
 
     changeEnableVideoSource(value) {

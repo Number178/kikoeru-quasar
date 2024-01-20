@@ -1,7 +1,7 @@
 import { LocalStorage } from 'quasar'
 import { Dark } from 'quasar'
 import getters from './getters'
-import { SWAP_SEEK_BUTTON_KEY, ENABLE_VISUALIZER_KEY, ENABLE_PIP_LYRICS, ENABLE_VIDEO_SOURCE_KEY, AI_SERVER_URL_KEY, OLD_WORK_CARD_UI_STYLE_KEY, DARK_MODE_KEY, ENABLE_SHOW_RECENT_KEY } from './state'
+import { SWAP_SEEK_BUTTON_KEY, ENABLE_VISUALIZER_KEY, ENABLE_PIP_LYRICS, ENABLE_VIDEO_SOURCE_KEY, AI_SERVER_URL_KEY, OLD_WORK_CARD_UI_STYLE_KEY, DARK_MODE_KEY, ENABLE_SHOW_RECENT_KEY, OLD_SLEEP_TIMER_UI_STYLE_KEY } from './state'
 
 
 const DarkModeLoopMap = {}
@@ -234,6 +234,11 @@ const mutations = {
   SET_OLD_WORK_CARD_UI_STYLE: (state, value) => {
     state.oldWorkCardUIStyle = value
     LocalStorage.set(OLD_WORK_CARD_UI_STYLE_KEY, value)
+  },
+
+  SET_OLD_SLEEP_TIMER_UI_STYLE: (state, value) => {
+    state.oldSleepTimerUIStyle = value
+    LocalStorage.set(OLD_SLEEP_TIMER_UI_STYLE_KEY, value)
   },
 
   SET_DARK_MODE: (state, value) => {
