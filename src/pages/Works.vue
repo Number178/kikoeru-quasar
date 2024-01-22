@@ -90,10 +90,14 @@
         transition-hide="scale"
         v-model="lyricOption"
         :options="lyricOptions"
-        :option-label="humanReadableLabel"
+        option-value="value"
+        option-label="label"
+        option-disable="inactive"
         label="字幕筛选"
-        clearable
         multiple
+        use-chips
+        emit-value
+        map-options
         class="col-auto"
       />
 
@@ -245,7 +249,7 @@ export default {
       nsfwOptions: ["nsfw_0", "nsfw_1", "nsfw_2"], // nsfw_0无年龄限制，nsfw_1全年龄，nsfw_2十八禁
 
       lyricOption: [], // 注意，这个选项可多选，但是clear的时候，quasar可能会将其设置为null，需要特别注意
-      lyricOptions: ["lyric_local", "lyric_ai"],
+
 
       // 排序顺序，true表示降序，false表示升序
       sortInDesc: true,
@@ -324,6 +328,27 @@ export default {
       else return "按回车或者右侧加号添加"
     },
 
+    lyricOptions() {
+      const defaultOptions = [
+        {
+          value: "lyric_local",
+          label: "本地歌词",
+          inactive: false,
+        },
+        {
+          value: "lyric_ai",
+          label: "AI歌词",
+          inactive: false,
+        },
+        {
+          value: "lyric_no",
+          label: "无歌词",
+          inactive: false,
+        },
+      ];
+      return defaultOptions;
+    },
+
     ...mapState('AudioPlayer', [
       'oldWorkCardUIStyle',
       'enableShowRecent',
@@ -356,7 +381,18 @@ export default {
     },
 
     lyricOption (v) {
-      if (v === null) v = [];
+      if (v === null) {
+        this.$nextTick(() => {
+          this.lyricOption = [];
+        });
+        return
+      }
+      if (v.length > 1 && v.includes("no_lyric")) {
+        this.$nextTick(() => {
+          this.lyricOption = ["no_lyric"];
+        });
+        return;
+      }
       localStorage.lyricOption = JSON.stringify(v, null, 0);
       this.reset()
     },
@@ -529,8 +565,6 @@ export default {
         case "nsfw_0": return "所有分级";
         case "nsfw_1": return "全年龄";
         case "nsfw_2": return "十八禁";
-        case "lyric_local": return "本地歌词";
-        case "lyric_ai": return "AI歌词";
         default: return label;
       }
     },
