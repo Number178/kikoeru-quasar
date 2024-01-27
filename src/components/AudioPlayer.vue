@@ -17,6 +17,9 @@
         <!-- 音声封面 -->
         <div class="row items-center albumart q-mt-lg q-pa-sm relative-position flippable-cover-container non-selectable"
           v-touch-swipe.mouse="onCoverSwipe"
+          :style="{
+            '--scale-cover': playing ? 1.0 : 0.8 // 暂停时将封面适当缩小一些
+          }"
         >
           <q-img
             contain
@@ -43,7 +46,6 @@
             }"
              />
           </q-img>
-
         </div>
 
         <!-- 设置菜单 -->
@@ -1029,11 +1031,11 @@ export default {
 }
 
 .flip-on-front {
-  transform: rotateY(0);
+  transform: rotateY(0) scale(var(--scale-cover));
 }
 
 .flip-on-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) scale(var(--scale-cover));
 }
 
 </style>
