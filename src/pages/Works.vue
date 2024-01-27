@@ -9,19 +9,62 @@
       用原生的input组件也没有问题，应该是这个项目里quasar版本太老，有些bug，
       以后升级quasar版本试试能不能解决这个问题
     -->
-    <div v-if="isAdvanceSearch" class="q-pa-md q-full-width">
-      <q-input
+    <div
+      v-if="isAdvanceSearch"
+      class="q-pa-md q-full-width row items-stretch"
+      style="position: relative;"
+    >
+      <q-select
+        class="col-2"
+        v-model="searchMetaType"
+        option-value="value"
+        option-label="label"
+        emit-value
+        map-options
+        :options="searchMetaOptions"
+        dense
         outlined
+      />
+      <q-input
+      class="col-10"
+        outlined
+        dense
         autofocus
-        label="关键字搜索"
+        label="关键字"
+        option-value="value"
+        option-label="label"
         :hint="advanceSearchBarHint"
         v-model="editKeyword"
         @keyup.enter="onAddAdvanceSearchKeyword"
+        @focus="enableShowCandidates"
+        @blur="disableShowCandidates"
       >
+        <template v-slot:before>
+          
+        </template>
         <template v-slot:append>
           <q-btn round dense flat icon="add" @click="onAddAdvanceSearchKeyword"/>
         </template>
       </q-input>
+      <div ref="candidatesEl" v-if="candidatesMeta.length > 0" class="advance-search-popover">
+        <q-badge 
+          class="q-ma-xs"
+          v-for="meta in candidatesMeta"
+          :key="meta.t + '_' +meta.d" 
+        >
+          <q-icon :name="searchMetaIconName(meta.t)" color="white" class="q-mx-xs" />
+          {{ meta.name }} : {{ meta.count }}
+          <q-btn
+            class="q-ml-sm search-tag-close-btn"
+            padding="xs"
+            round
+            flat 
+            size="xs"
+            icon="add"
+            @click="onAddMetaData(meta)"
+          />
+        </q-badge>
+      </div>
     </div>
     
     <div class="q-mt-lg q-ml-md row items-center">
@@ -30,8 +73,9 @@
         <q-badge color="secondary" floating>{{pagination.totalCount}}</q-badge>
       </span>
       <div v-if="isAdvanceSearch"><!--高级搜索模式的多关键字展示-->
-        <q-badge class="q-ma-xs" v-for="meta,index in advanceSearchKeywords" :key="meta.t+meta.d">
-          {{ meta.d }}
+        <q-badge class="q-ma-xs" v-for="meta,index in advanceSearchKeywords" :key="meta.t + '_' +meta.d">
+          <q-icon :name="searchMetaIconName(meta.t)" color="white" class="q-mx-xs" />
+          {{ meta.name }}
           <q-btn
             class="q-ml-sm search-tag-close-btn"
             padding="xs"
@@ -269,6 +313,19 @@ export default {
       editKeyword: "",
       advanceSearchKeywords: [],
       isAdvanceSearch: false,
+      focusInAdvanceSearch: false,
+      
+      AdvanceSearchCondType,
+      searchMetaType: AdvanceSearchCondType.FUZZY, // 用户选择的搜索类型
+      searchMetaOptions: [
+        {value: AdvanceSearchCondType.FUZZY, label: "自动"},
+        {value: AdvanceSearchCondType.VA, label: "声优"},
+        {value: AdvanceSearchCondType.TAG, label: "标签"},
+        {value: AdvanceSearchCondType.CIRCLE, label: "社团"},
+        // {value: AdvanceSearchCondType.CODE, label: "番号"},
+      ],
+
+      candidates: [], // [{name: "", id: 0, t: AdvanceSearchCondType.VA/TAG/CIRCLE}]
     }
   },
 
@@ -324,8 +381,21 @@ export default {
     },
 
     advanceSearchBarHint() {
-      if (this.editKeyword === "") return "模糊关键字，可搜索作品名、声优名、标签名、社团名"
-      else return "按回车或者右侧加号添加"
+      if (this.searchMetaType === AdvanceSearchCondType.FUZZY) {
+        if (this.editKeyword === "") return "模糊关键字搜索，可搜索作品名、声优名、标签名、社团名"
+        else if (this.isAdvanceKeywordCode) return "检测到番号，回车后将忽略其他条件，直接搜索番号"
+        else return "按回车或者右侧加号添加，或者点击下方过滤结果的加号直接筛选对应条件"
+      } else {
+        if (this.searchMetaType === AdvanceSearchCondType.VA) {
+          return "搜索声优，点击下方过滤结果的加号以添加条件，请勿直接回车添加"
+        } else if (this.searchMetaType === AdvanceSearchCondType.TAG) {
+          return "搜索标签，点击下方过滤结果的加号以添加条件，请勿直接回车添加"
+        } else if (this.searchMetaType === AdvanceSearchCondType.CIRCLE) {
+          return "搜索标签，点击下方过滤结果的加号以添加条件，请勿直接回车添加"
+        }
+      }
+
+      return ""
     },
 
     lyricOptions() {
@@ -347,6 +417,35 @@ export default {
         },
       ];
       return defaultOptions;
+    },
+
+    // 搜索文本是否为番号相关
+    isAdvanceKeywordCode() {
+      return /^(RJ|BJ|VJ)?(\d{6}|\d{8})$/i.test(this.editKeyword);
+    },
+
+    // 所有备选项
+    candidatesMeta() {
+      if (this.searchMetaType == AdvanceSearchCondType.FUZZY && this.editKeyword === "") return []
+      const firstFilter = this.searchMetaType == AdvanceSearchCondType.FUZZY
+        ? this.candidates
+        : this.candidates.filter(c => c.t === this.searchMetaType);
+
+
+      const secondFilter = firstFilter
+        .filter(c => c.name.toLowerCase().includes(this.editKeyword.toLowerCase()));
+      return secondFilter;
+    },
+
+    // 是否显示备选项
+    isShowCandidates() {
+      if (!this.isAdvanceSearch) return false
+
+      if (this.focusInAdvanceSearch) return true
+
+      // if (this.editKeyword.length > 0) return true
+      
+      return false
     },
 
     ...mapState('AudioPlayer', [
@@ -574,37 +673,113 @@ export default {
       console.log('touch on work id = ', id);
     },
 
-    checkAdvanceSearchMode() {
+    async checkAdvanceSearchMode() {
       this.isAdvanceSearch = this.$route.name == "advance search";
+      
+      if (this.isAdvanceSearch && this.candidates.length === 0) {
+        let candidates = []
+        const mapMetaNameToMetaType = {
+          "vas": AdvanceSearchCondType.VA,
+          "tags": AdvanceSearchCondType.TAG,
+          "circles": AdvanceSearchCondType.CIRCLE,
+        }
+        for (let metaName of Object.keys(mapMetaNameToMetaType)) {
+          try {
+            const items = (await this.$axios.get(`/api/${metaName}`)).data.slice();
+            candidates = candidates.concat(
+              items
+                .sort((a,b) => b.count - a.count)
+                .map(x => ({d: x.id, name: x.name, count: x.count, t: mapMetaNameToMetaType[metaName]}))
+            )
+          } catch (err) {
+            console.warn("get meta candidates failed: ", metaName, err)
+          }
+        }
+        this.candidates = candidates;
+        // console.warn(`meta candidates = `, this.candidates);
+      }
     },
 
     onAddAdvanceSearchKeyword() {
-      const keyword = this.editKeyword.trim()
+      // 回车或者点击右侧加号的时候，添加搜索元数据
+
+      const isSearchCode = this.isAdvanceKeywordCode;
+
+      // 如果当前处于详细搜索状态，比如正在搜索某个标签，则不允许直接添加文本，
+      // 必须通过文本框下方列出的选项中直接点接备选项添加
+      if (!isSearchCode && this.searchMetaType !== AdvanceSearchCondType.FUZZY) {
+        this.showErrNotif("正在搜索声优、标签、社团，请勿回车或者点击加号，请直接点击下方列出来的可选项");
+        return;
+      }
+
+      const keyword = this.editKeyword.trim();
+
       if (keyword === "") {
         this.showErrNotif("无法添加空白的关键字");
         return;
       }
 
-      for (let kw of this.advanceSearchKeywords) {
-        if (kw.t == AdvanceSearchCondType.FUZZY && kw.d == keyword) {
-          this.showErrNotif("关键字重复，添加失败");
-          return;
-        }
-      }
-
-
-      this.advanceSearchKeywords.push({
-        t: AdvanceSearchCondType.FUZZY,
+      // 检查重复项
+      const readyKeyword = {
+        t: isSearchCode ? AdvanceSearchCondType.CODE : AdvanceSearchCondType.FUZZY,
         d: keyword,
-      });
+        name: keyword,
+      };
+
+      if (undefined !== this.advanceSearchKeywords.find(v => {
+        return v.t == readyKeyword.t && v.d == readyKeyword.d;
+      })) {
+        this.showErrNotif("关键字重复，添加失败");
+        return;
+      }
+      this.advanceSearchKeywords.push(readyKeyword);
+
       this.editKeyword = "";
       this.reset();
     },
 
+    onAddMetaData(meta) {
+      if (undefined !== this.advanceSearchKeywords.find(m => {
+        return m.t === meta.t && m.d === meta.d;
+      })) {
+        this.showErrNotif("搜索条件重复，添加失败");
+        return;
+      }
+
+      this.advanceSearchKeywords.push({
+        t: meta.t,
+        d: meta.d,
+        name: meta.name,
+      });
+    },
+
     removeAdvanceSearchKeyword(index) {
       this.advanceSearchKeywords.splice(index, 1);
-    }
+    },
 
+    searchMetaIconName(searchMetaType) {
+      switch(searchMetaType) {
+        case AdvanceSearchCondType.FUZZY: return "description";
+        case AdvanceSearchCondType.VA: return "mic";
+        case AdvanceSearchCondType.TAG: return "label";
+        case AdvanceSearchCondType.CIRCLE: return "groups";
+        case AdvanceSearchCondType.CODE: return "fingerprint";
+        default: return "warning";
+      }
+    },
+
+    enableShowCandidates() {
+      this.focusInAdvanceSearch = true;
+    },
+
+    // document click event
+    // 检查全局点击事件发生在备选列表内部还是外部
+    // 如果在外部，则关闭备选列表显示
+    disableShowCandidates() {
+      setTimeout(() => {
+        this.focusInAdvanceSearch = false;
+      }, 500);
+    }
   },
 }
 </script>
@@ -626,5 +801,11 @@ export default {
 .search-tag-close-btn {
   background: rgba(144, 144, 144, 0.4);
   color: white
+}
+
+.advance-search-popover {
+  /* background: rgb(114,114,114); */
+  max-height: 50vh;
+  overflow-y: scroll;
 }
 </style>
