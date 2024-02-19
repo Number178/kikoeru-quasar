@@ -39,7 +39,8 @@
 </template>
 
 <script>
-import Lyric from 'lrc-file-parser'
+// import Lyric from 'lrc-file-parser'
+import Lyric from '../lyric.js'
 import { mapState, mapGetters, mapMutations } from 'vuex'
 import NotifyMixin from '../mixins/Notification.js'
 import { formatSeconds, basenameWithoutExt, audioLyricNameMatch, ServerApi, AILyricTaskStatus } from '../utils'
@@ -242,19 +243,12 @@ export default {
       this.SET_NEW_CURRENT_TIME(-1); // 标记时间已经更新到media上了
     },
     lyricOffsetSeconds() {
-      this.playLrc(this.playing); // 强制更新一下歌词时间
+      this.updateLyric() // 强制更新一下歌词时间
     },
-    enablePIPLyrics(enablePIP) {
-      if (enablePIP) {
-        this.playLrc(false)
-      } else {
-        this.playLrc(this.playing)
-      }
-    }
   },
 
   created() {
-    this.debouncedPlayLrc = debounce(this.playLrc, 100, true /* 首次更改应当立即生效，对后续更改防抖动 */); // 防抖动
+    this.updateLyric = debounce(this.updateLyric, 100, true /* 首次更改应当立即生效，对后续更改防抖动 */); // 防抖动
   },
 
   methods: {
@@ -265,7 +259,7 @@ export default {
      */
     onPause() {
       // console.log('onPause')
-      this.playLrc(false)
+      this.updateLyric()
       this.PAUSE()
     },
     /**
@@ -273,7 +267,7 @@ export default {
      */
     onPlaying() {
       // console.log('playing')
-      this.playLrc(true)
+      this.updateLyric()
       this.PLAY()
     },
     /**
@@ -281,7 +275,7 @@ export default {
      */
     onWaiting() {
       // console.log('waiting')
-      this.playLrc(false)
+      this.updateLyric()
       this.PLAY()
     },
     ...mapMutations('AudioPlayer', [
@@ -322,10 +316,19 @@ export default {
       }
     },
 
+    updateLyric() {
+      const currentTime = this.player.currentTime + this.lyricOffsetSeconds;
+      if (this.lrcObj.updateTime(currentTime)) {
+        // need update lyric text
+        this.SET_CURRENT_LYRIC(this.lrcObj.getCurrentLyric());
+      }
+    },
+
     onTimeupdate () {
       // 当目前的播放位置已更改时触发
       this.SET_CURRENT_TIME(this.player.currentTime)
-      if (this.enablePIPLyrics) this.debouncedPlayLrc(false) // 开启桌面歌词后，用视频的time更新事件驱动歌词更新，false表示禁用掉LrcObject本身的事件更新
+      // if (this.enablePIPLyrics) this.debouncedPlayLrc(false) // 开启桌面歌词后，用视频的time更新事件驱动歌词更新，false表示禁用掉LrcObject本身的事件更新
+      this.updateLyric();
       if (this.sleepMode && this.sleepTime && Date.now() > this.sleepTime) {
         // Persist sleep mode settings
         this.$q.sessionStorage.set('sleepTime', null)
@@ -372,33 +375,14 @@ export default {
     },
 
     onSeeked() {
-      // if (this.lrcAvailable) {
-      //   this.lrcObj.play(this.player.currentTime * 1000);
-      //   if (!this.playing) {
-      //     this.lrcObj.pause();
-      //   }
-      // }
-      this.playLrc(this.playing);
+      this.updateLyric();
     },
 
 
-    playLrc (playStatus) {
-      if (this.lrcAvailable) {
-        if (playStatus) {
-          this.lrcObj.play((this.player.currentTime + this.lyricOffsetSeconds) * 1000);
-        } else {
-          this.lrcObj.play((this.player.currentTime + this.lyricOffsetSeconds) * 1000); // update and pause lyric
-          this.lrcObj.pause();
-        }
-      }
-    },
+
 
     createLrcObj () {
-        this.lrcObj = new Lyric({
-          onPlay: (line, text) => {
-            this.SET_CURRENT_LYRIC(text);
-          },
-        })
+        this.lrcObj = new Lyric()
     },
 
     async loadLrcFile () {
@@ -430,8 +414,7 @@ export default {
         }
         this.lrcObj.setLyric(response.data);
         this.lrcContent = response.data;
-        this.lrcObj.play(this.player.currentTime * 1000);
-        if (!this.playing) this.lrcObj.pause() // 加载歌词后，观察当前是否在播放音频，如果没有，则暂停歌词滚动
+        this.updateLyric()
         this.SET_HAS_LYRIC(true);
       } catch(error) {
         if (error.response) {
@@ -462,8 +445,7 @@ export default {
       this.lrcAvailable = true;
       this.lrcObj.setLyric(lrcContent);
       this.lrcContent = lrcContent;
-      this.lrcObj.play(this.player.currentTime * 1000);
-      if (!this.playing) this.lrcObj.pause() // 加载歌词后，观察当前是否在播放音频，如果没有，则暂停歌词滚动
+      this.updateLyric();
       this.SET_HAS_LYRIC(true);
     },
 
