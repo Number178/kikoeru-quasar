@@ -287,6 +287,7 @@ export default {
       'NEXT_TRACK',
       'PREVIOUS_TRACK',
       'SET_CURRENT_LYRIC',
+      'SET_LYRIC_LINES',
       'SET_VOLUME',
       'CLEAR_SLEEP_MODE',
       'SET_REWIND_SEEK_MODE',
@@ -378,11 +379,10 @@ export default {
       this.updateLyric();
     },
 
-
-
-
     createLrcObj () {
-        this.lrcObj = new Lyric()
+      this.lrcObj = new Lyric((newLines) => {
+        this.SET_LYRIC_LINES(newLines);
+      })
     },
 
     async loadLrcFile () {

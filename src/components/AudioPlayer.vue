@@ -97,6 +97,21 @@
               </q-tooltip>
             </q-btn>
 
+            <!--歌词跳转-->
+            <q-btn 
+              v-if="hasLyric" 
+              flat
+              dense 
+              size="md" 
+              padding="none sm"
+              icon="format_align_left" 
+              @click="showLyricSeekList = !showLyricSeekList" 
+            >
+              <q-tooltip anchor="top middle" self="bottom middle">
+                歌词跳转
+              </q-tooltip>
+            </q-btn>
+
             <!--播放顺序切换-->
             <q-btn 
               flat 
@@ -360,6 +375,36 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+
+    <!-- 歌词跳转 -->
+    <q-dialog v-model="showLyricSeekList">
+      <q-card class="current-play-list">
+        <q-card-section>
+          <div class="text-h6">歌词跳转</div>
+        </q-card-section>
+        
+        <q-separator />
+
+        <!-- 音频文件列表 -->
+        <q-list style="max-height: 450px" class="scroll">
+          <q-item
+            clickable
+            v-ripple
+            v-for="(lyric, index) in lyricLines"
+            :key="index"
+            style="padding: 0px 10px;"
+            @click="onClickLyricSeek(lyric)"
+          >
+            <q-item-section side>
+              <q-item-label>{{ formatSeconds(lyric.time / 1000) }}</q-item-label>
+            </q-item-section>
+            <q-item-section>
+              <q-item-label>{{ lyric.text }}</q-item-label>
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </q-card>
+    </q-dialog>
   </div>
 </template>
 
@@ -400,6 +445,9 @@ export default {
       fixWhoStartFirst: "", // "audio", "lyric" // 先看到的歌词，还是先听到的声音
       fixStartMills: 0,
       fixStopMills: 0,
+
+      // 歌词跳转工具
+      showLyricSeekList: false,
     }
   },
 
@@ -616,8 +664,10 @@ export default {
       'playWorkId',
       'rewindSeekMode',
       'forwardSeekMode',
+
       'hasLyric',
       'lyricOffsetSeconds',
+      'lyricLines',
     ]),
     
     ...mapGetters('AudioPlayer', [
@@ -670,6 +720,7 @@ export default {
       'REMOVE_FROM_QUEUE',
       'EMPTY_QUEUE',
       'SET_VOLUME',
+      'SET_NEW_CURRENT_TIME',
     ]),
 
     samCoverUrl (hash) {
@@ -683,6 +734,11 @@ export default {
         this.SET_TRACK(index)
         this.showCurrentPlayList = false
       }
+    },
+
+    onClickLyricSeek (lyric) {
+      console.log("click lyric seek: ", lyric)
+      this.SET_NEW_CURRENT_TIME(lyric.time / 1000 - this.lyricOffsetSeconds) // 跳转歌词时需要考虑到歌词偏移量
     },
 
     onMoved(moved) {

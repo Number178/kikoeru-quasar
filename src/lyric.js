@@ -105,13 +105,13 @@ const tags = {
 
 class Lyric {
   constructor(
+    onSetLyricLines = noop,
     onPlay = noop,
     lyric = '',
     extendedLyrics = [],
     // offset = 150,
     offset = 0, 
     playbackRate = 1,
-    onSetLyric = noop,
     isRemoveBlankLine = true,
   ) {
     this.lyric = lyric
@@ -119,7 +119,7 @@ class Lyric {
     this.tags = { ...tags }
     this.lines = []
     this.onPlay = onPlay
-    this.onSetLyric = onSetLyric
+    this.onSetLyricLines = onSetLyricLines
     this.isPlay = false
     this.curLineNum = 0
     this.maxLine = 0
@@ -148,7 +148,7 @@ class Lyric {
     if (this.extendedLyrics == null) this.extendedLyrics = []
     this._initTag()
     this._initLines()
-    this.onSetLyric(this.lines)
+    this.onSetLyricLines(this.lines)
     // this.updateTime(0)
   }
 
