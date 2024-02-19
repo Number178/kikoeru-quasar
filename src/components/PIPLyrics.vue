@@ -340,6 +340,7 @@ export default {
       this.drawLyric(newLyric)
     },
     playing() {
+      if (!this.enablePIPLyrics) return;
       this.syncPlayingStateFromAudioToPIPVideo()
       this.drawLyric(this.currentLyric);
     },
