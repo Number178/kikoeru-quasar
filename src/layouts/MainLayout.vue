@@ -127,6 +127,24 @@
             clickable
             v-ripple
             exact
+            to="/about"
+            active-class="text-deep-purple text-weight-medium"
+          >
+            <q-item-section avatar>
+              <q-icon name="info" />
+            </q-item-section>
+
+            <q-item-section>
+              <q-item-label class="text-subtitle1">
+                关于
+              </q-item-label>
+            </q-item-section>
+          </q-item>
+
+          <q-item
+            clickable
+            v-ripple
+            exact
             active-class="text-deep-purple text-weight-medium"
             @click="confirm = true"
             v-if="authEnabled"
