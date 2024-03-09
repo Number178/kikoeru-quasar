@@ -97,6 +97,23 @@
               </q-tooltip>
             </q-btn>
 
+            <!--画中画歌词-->
+            <q-btn 
+              v-if="isBuggyIOS" 
+              dense 
+              size="md" 
+              padding="none sm"
+              :flat="!enablePIPLyrics"
+              :outline="enablePIPLyrics"
+              icon="warning" 
+              to="/about"
+              color="warning"
+            >
+              <q-tooltip anchor="top middle" self="bottom middle">
+                 iOS 17.3 后台无法连播 bug 警告
+              </q-tooltip>
+            </q-btn>
+
             <!--歌词跳转-->
             <q-btn 
               v-if="hasLyric" 
@@ -415,7 +432,7 @@ import Scrollable from 'components/Scrollable'
 import AudioEqualizer from 'components/AudioEqualizer'
 import { mapState, mapGetters, mapMutations } from 'vuex'
 import { formatSeconds } from '../utils'
-import { debounce } from 'quasar'
+import { LocalStorage, debounce } from 'quasar'
 
 export default {
   name: 'AudioPlayer',
@@ -448,6 +465,9 @@ export default {
 
       // 歌词跳转工具
       showLyricSeekList: false,
+
+      // 标记出iOS 17.3 以上的safari后台播放问题
+      isBuggyIOS: false,
     }
   },
 
@@ -462,6 +482,8 @@ export default {
     if (this.$q.platform.is.desktop) {
       window.addEventListener('keydown', this.onKeyDown);
     }
+
+    this.detectBuggyIOS()
   },
 
   beforeDestroy() {
@@ -947,6 +969,25 @@ export default {
       event.preventDefault()
       event.stopPropagation()
     },
+
+    detectBuggyIOS() {
+      this.isBuggyIOS = false;
+      if (localStorage.shownedBuggyIOSOnce) return;
+      try {
+        if (this.$q.platform.is.safari && !this.$q.platform.is.desktop) {
+          const result = /Version\/(\d*\.\d*\.\d*)/.exec(window.navigator.appVersion)
+          if (!result) return;
+
+          const versions = result[1].split('.').map(x => parseInt(x));
+          if (versions[0] >= 17 && versions[1] >= 3) {
+           this.isBuggyIOS = true;
+          }
+          localStorage.shownedBuggyIOSOnce = true;
+        }
+      } catch(err) {
+        console.error(err)
+      }
+    }
   },
 
   created() {

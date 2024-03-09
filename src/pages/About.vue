@@ -1,6 +1,22 @@
 <template>
   <div class="q-pa-lg">
 
+    <div v-if="$q.platform.is.safari && !$q.platform.is.desktop">
+      <h2>iOS Bug</h2>
+      <div class="tab">
+        <p>
+          iOS 17.3 及后续版本会出现后台无法连播音频的bug，猜测是苹果官方出于节省后台流量，
+          避免非用户触发的自动播放，此bug暂无修复方案。
+          <a href="https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/Using_HTML5_Audio_Video/Device-SpecificConsiderations/Device-SpecificConsiderations.html">
+            参考链接：User Control of Downloads Over Cellular Networks
+          </a>
+          <br />
+          有碰到此问题的用户可以考虑使用下方的iOS原生客户端（无后台连播问题），
+          点击“加入TestFlight测试”，并点击网页中的“开始测试”后，即可使用该客户端，app内使用方法可参考最下方的网站链接。
+        </p>
+      </div>
+    </div>
+
     <h2>GitHub</h2>
     <div class="tab">
       <a href="https://github.com/Number178/kikoeru-express">
