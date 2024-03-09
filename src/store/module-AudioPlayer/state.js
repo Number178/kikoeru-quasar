@@ -1,5 +1,6 @@
 import { LocalStorage } from 'quasar'
 import { Dark } from 'quasar'
+import { WorkListMode } from 'src/utils'
 
 export const SWAP_SEEK_BUTTON_KEY = 'swap_seek_button'
 export const ENABLE_VISUALIZER_KEY = 'enable_visualizer'
@@ -8,6 +9,7 @@ export const ENABLE_VIDEO_SOURCE_KEY = 'enable_video_source'
 export const AI_SERVER_URL_KEY = 'ai_server_url'
 export const OLD_WORK_CARD_UI_STYLE_KEY = 'old_work_card_ui_style_key'
 export const DARK_MODE_KEY = 'dark_mode_key'
+export const WORK_LIST_MODE_KEY = 'work_list_mode_key'
 export const ENABLE_SHOW_RECENT_KEY = 'enable_show_recent_key'
 export const OLD_SLEEP_TIMER_UI_STYLE_KEY = 'old_sleep_timer_ui_style_key'
 
@@ -20,6 +22,17 @@ function getLocalDarkMode() {
   }
   Dark.set(localDarkMode)
   return localDarkMode
+}
+
+function getLocalWorkListMode() {
+  let listMode = LocalStorage.has(WORK_LIST_MODE_KEY)
+  ? LocalStorage.getItem(WORK_LIST_MODE_KEY)
+  : WorkListMode.WATERFALL;
+
+  if (![WorkListMode.WATERFALL, WorkListMode.PAGINATION].includes(listMode)) {
+    listMode = WorkListMode.WATERFALL
+  }
+  return listMode
 }
 
 export default function () {
@@ -84,5 +97,8 @@ export default function () {
 
     // 是否显示最近播放
     enableShowRecent: LocalStorage.has(ENABLE_SHOW_RECENT_KEY) ? LocalStorage.getItem(ENABLE_SHOW_RECENT_KEY) : true,
+
+    // 是否开启作品列表页的分页展示，原本默认无限瀑布流
+    workListMode: getLocalWorkListMode(),
   }
 }

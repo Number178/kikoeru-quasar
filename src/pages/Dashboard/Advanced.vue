@@ -8,6 +8,24 @@
       <q-list>
         <q-item style="height: 70px;">
           <q-item-section>
+            <q-item-label>列表展示形式</q-item-label>
+            <q-item-label>可选择分页展示或者瀑布流</q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <q-btn-toggle
+              v-model="workListModeTemp"
+              no-caps
+              rounded
+              unelevated
+              toggle-color="primary"
+              text-color="primary"
+              :options="workListModeOptions"
+            />
+          </q-item-section>
+        </q-item>
+        <q-item style="height: 70px;">
+          <q-item-section>
             <q-item-label>首页显示最近播放作品</q-item-label>
             <q-item-label caption>选择是否在首页显示最近播放作品</q-item-label>
           </q-item-section>
@@ -458,6 +476,7 @@
 </template>
 
 <script>
+import { WorkListMode } from 'src/utils.js';
 import NotifyMixin from '../../mixins/Notification.js'
 import { mapState } from 'vuex'
 
@@ -473,12 +492,22 @@ export default {
       rewindSeekTime: '5',
       forwardSeekTime: '30',
       darkModeTemp: 'auto',
+      workListModeTemp: WorkListMode.WATERFALL,
+
+      workListModeOptions: [
+        { label: '瀑布流', value: WorkListMode.WATERFALL },
+        { label: '分页', value: WorkListMode.PAGINATION },
+      ]
     }
   },
 
   watch: {
     darkModeTemp(newValue) {
       this.$store.commit('AudioPlayer/SET_DARK_MODE', newValue);
+    },
+
+    workListModeTemp(newValue) {
+      this.$store.commit('AudioPlayer/SET_WORK_LIST_MODE', newValue);
     }
   },
 
@@ -488,6 +517,7 @@ export default {
       'enableVideoSource',
       'enableVisualizer',
       'darkMode',
+      'workListMode',
       'enableShowRecent',
       'oldSleepTimerUIStyle',
     ]),
@@ -560,7 +590,8 @@ export default {
   },
 
   mounted() {
-    this.darkModeTemp = this.darkMode
+    this.darkModeTemp = this.darkMode;
+    this.workListModeTemp = this.workListMode;
   },
 
   created () {

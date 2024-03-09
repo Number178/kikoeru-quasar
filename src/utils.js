@@ -305,3 +305,8 @@ export const AdvanceSearchCondType = {
   CIRCLE: 4,
   CODE: 5, // 番号搜索，字符串：6位数字、8位数字、RJ***、BJ***、VJ***
 }
+
+export const WorkListMode = {
+  PAGINATION: 'pagination',
+  WATERFALL: 'waterfall',
+}

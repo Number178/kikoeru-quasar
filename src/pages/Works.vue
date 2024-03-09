@@ -203,7 +203,17 @@
     </div>
 
     <div :class="`row justify-center ${listMode ? 'list' : 'q-mx-md'}`">
-      <q-infinite-scroll @load="onLoad" :offset="250" :disable="stopLoad" class="col">
+      <q-infinite-scroll ref="infiniteScroller" @load="onLoad" :offset="250" :disable="disableInfiniteScroller || workListMode === WorkListMode.PAGINATION" class="col">
+
+        <div v-if="workListMode === WorkListMode.PAGINATION" class="row justify-center q-py-lg">
+          <Pagination :value="isLoading ? pagination.currentPage + 1 : pagination.currentPage" :max="Math.ceil(pagination.totalCount / pagination.pageSize)" @goto="gotoPage" ></Pagination>
+        </div>
+        
+        <div v-if="workListMode === WorkListMode.PAGINATION && isLoading" class="row justify-center q-py-lg">
+          <q-spinner-dots color="primary" size="40px" />
+        </div>
+
+
 
         <q-list v-if="listMode" bordered separator class="shadow-2">
           <WorkListItem v-for="work in works" :key="work.id" :metadata="work" :showLabel="showLabel && $q.screen.width > 700" />
@@ -239,7 +249,9 @@
           </div>
         </div>
 
-        <div v-show="stopLoad" class="q-mt-lg q-mb-xl text-h6 text-bold text-center">无更多作品</div>
+        <div v-if="workListMode === WorkListMode.PAGINATION && !isLoading && works.length > 4" class="row justify-center q-py-lg">
+          <Pagination :value="isLoading ? pagination.currentPage + 1 : pagination.currentPage" :max="Math.ceil(pagination.totalCount / pagination.pageSize)" @goto="gotoPage" ></Pagination>
+        </div>
 
         <template v-slot:loading>
           <div class="row justify-center q-my-md">
@@ -259,6 +271,9 @@ import RecentWorks from 'src/components/RecentWorks'
 import { mapState } from 'vuex'
 import OldWorkCard from 'src/components/OldWorkCard'
 import { AdvanceSearchCondType } from '../utils.js'
+import { WorkListMode } from '../utils.js'
+import Pagination from 'src/components/Pagination.vue'
+import { debounce } from 'quasar'
 
 export default {
   name: 'Works',
@@ -270,14 +285,17 @@ export default {
     OldWorkCard,
     WorkListItem,
     RecentWorks,
+    Pagination,
   },
 
   data () {
-    return {
+    const initData = {
+      WorkListMode,
       listMode: false,
       showLabel: true,
       detailMode: true,
-      stopLoad: false,
+      disableInfiniteScroller: false,
+      isLoading: false,
       works: [],
       pageTitle: '',
       searchMetas: [],
@@ -327,44 +345,56 @@ export default {
 
       candidates: [], // [{name: "", id: 0, t: AdvanceSearchCondType.VA/TAG/CIRCLE}]
     }
+
+    if (localStorage.sortCategoryOption) {
+      initData.sortCategoryOption = localStorage.sortCategoryOption;
+    }
+    if (localStorage.nsfwOption) {
+      initData.nsfwOption = localStorage.nsfwOption;
+    }
+    if (localStorage.lyricOption) {
+      initData.lyricOption = JSON.parse(localStorage.lyricOption);
+    }
+    if (localStorage.sortInDesc) {
+      initData.sortInDesc = (localStorage.sortInDesc === 'true');
+    }
+    if (localStorage.showLabel) {
+      initData.showLabel = (localStorage.showLabel === 'true');
+    }
+    if (localStorage.listMode) {
+      initData.listMode = (localStorage.listMode === 'true');
+    }
+    if (localStorage.detailMode) {
+      initData.detailMode = (localStorage.detailMode === 'true');
+    }
+    if (localStorage.advanceSearchKeywords) {
+      initData.advanceSearchKeywords = JSON.parse(localStorage.advanceSearchKeywords || "[]");
+    }
+
+    return initData
   },
 
   created () {
     this.refreshPageTitle();
     this.seed = Math.floor(Math.random() * 100);
+    this.reset = debounce(this.reset, 100, false);
   },
 
   mounted() {
-    if (localStorage.sortCategoryOption) {
-      this.sortCategoryOption = localStorage.sortCategoryOption;
-    }
-    if (localStorage.nsfwOption) {
-      this.nsfwOption = localStorage.nsfwOption;
-    }
-    if (localStorage.lyricOption) {
-      this.lyricOption = JSON.parse(localStorage.lyricOption);
-    }
-    if (localStorage.sortInDesc) {
-      this.sortInDesc = (localStorage.sortInDesc === 'true');
-    }
-    if (localStorage.showLabel) {
-      this.showLabel = (localStorage.showLabel === 'true');
-    }
-    if (localStorage.listMode) {
-      this.listMode = (localStorage.listMode === 'true');
-    }
-    if (localStorage.detailMode) {
-      this.detailMode = (localStorage.detailMode === 'true');
-    }
-    if (localStorage.advanceSearchKeywords) {
-      this.advanceSearchKeywords = JSON.parse(localStorage.advanceSearchKeywords || "[]");
-    }
+
 
     this.checkAdvanceSearchMode()
+
+    
+    this.polishQueryParam()
+    if (this.workListMode === WorkListMode.PAGINATION) {
+      const currentPage = parseInt(this.$route.query.page);
+      this.reset(currentPage);
+    }
   },
 
   computed: {
-    url () {
+    urlDetect () {
       const query = this.$route.query
       if (query.circleId) {
         return `/api/circles/${this.$route.query.circleId}/works`
@@ -372,7 +402,7 @@ export default {
         return `/api/tags/${this.$route.query.tagId}/works`
       } else if (query.vaId) {
         return `/api/vas/${this.$route.query.vaId}/works`
-      } else if (query.keyword || this.isAdvanceSearch) {
+      } else if (query.keyword || this.isAdvanceSearch || this.$route.path == '/search') {
         // keyword should pass in as a query param later
         return `/api/search`
       } else {
@@ -451,21 +481,22 @@ export default {
     ...mapState('AudioPlayer', [
       'oldWorkCardUIStyle',
       'enableShowRecent',
+      'workListMode',
     ]),
   },
 
   // keep-alive hooks
   // <keep-alive /> is set in MainLayout
   activated () {
-    this.stopLoad = false
+    this.disableInfiniteScroller = false
   },
 
   deactivated () {
-    this.stopLoad = true
+    this.disableInfiniteScroller = true
   },
 
   watch: {
-    url () {
+    urlDetect (newv, oldv) {
       this.reset()
     },
 
@@ -532,15 +563,25 @@ export default {
     '$route.query.keyword'() {
       this.reset()
     },
+
+    '$route.query.page'() {
+      this.polishQueryParam()
+      if (this.workListMode === WorkListMode.PAGINATION) {
+        const currentPage = parseInt(this.$route.query.page);
+        this.reset(currentPage);
+      }
+    }
   },
 
   methods: {
-    onLoad (index, done) {
-      this.requestWorksQueue()
-        .then(() => done())
+    async onLoad (index, done) {
+      const stopMoreData = await this.requestWorksQueue()
+      done(stopMoreData)
     },
 
-    requestWorksQueue () {
+    async requestWorksQueue() {
+      this.isLoading = true;
+      
       const params = {
         page: this.pagination.currentPage + 1 || 1,
         sort: this.sortInDesc ? "desc" : "asc",
@@ -557,44 +598,51 @@ export default {
         params.keyword = this.$route.query.keyword
       }
 
-      return this.$axios.get(this.url, { params })
-        .then((response) => {
-          const works = response.data.works
-          this.works = (params.page === 1) ? works.concat() : this.works.concat(works)
-          this.pagination = response.data.pagination
+      try {
 
-          if (this.works.length >= this.pagination.totalCount) {
-            this.stopLoad = true
+        const response = await this.$axios.get(this.urlDetect, { params })
+        const works = response.data.works
+        if (this.workListMode === WorkListMode.PAGINATION) {
+          this.works = works.concat()
+        } else {
+          this.works = (params.page === 1) ? works.concat() : this.works.concat(works)
+        }
+        this.pagination = response.data.pagination
+        this.isLoading = false;
+
+        if (this.works.length >= this.pagination.totalCount) {
+          return true // 停止继续加载瀑布流
+        }
+        return false // 不停止
+      } catch (error) {
+        if (error.response) {
+          // 请求已发出，但服务器响应的状态码不在 2xx 范围内
+          if (error.response.status !== 401) {
+            this.showErrNotif(error.response.data.error || `${error.response.status} ${error.response.statusText}`)
           }
-        })
-        .catch((error) => {
-          if (error.response) {
-            // 请求已发出，但服务器响应的状态码不在 2xx 范围内
-            if (error.response.status !== 401) {
-              this.showErrNotif(error.response.data.error || `${error.response.status} ${error.response.statusText}`)
-            }
-          } else {
-            this.showErrNotif(error.message || error)
-          }
-          this.stopLoad = true
-        })
+        } else {
+          this.showErrNotif(error.message || error)
+        }
+        this.isLoading = false;
+        return true // 停止继续加载瀑布流
+      }
     },
 
     refreshPageTitle () {
       if (this.$route.query.circleId || this.$route.query.tagId || this.$route.query.vaId) {
-        let url = '', restrict = ''
+        let titleUrl = '', restrict = ''
         if (this.$route.query.circleId) {
           restrict = 'circles'
-          url = `/api/${restrict}/${this.$route.query.circleId}`
+          titleUrl = `/api/${restrict}/${this.$route.query.circleId}`
         } else if (this.$route.query.tagId) {
           restrict = 'tags'
-          url = `/api/${restrict}/${this.$route.query.tagId}`
+          titleUrl = `/api/${restrict}/${this.$route.query.tagId}`
         } else {
           restrict = 'vas'
-          url = `/api/${restrict}/${this.$route.query.vaId}`
+          titleUrl = `/api/${restrict}/${this.$route.query.vaId}`
         }
 
-        this.$axios.get(url)
+        this.$axios.get(titleUrl)
           .then((response) => {
             const name = response.data.name
             let pageTitle
@@ -636,15 +684,67 @@ export default {
       }
     },
 
-    reset () {
-      this.seed = Math.floor(Math.random() * 100);
-      this.stopLoad = true
-      this.refreshPageTitle()
-      this.pagination = { currentPage:0, pageSize:12, totalCount:0 }
-      this.requestWorksQueue()
-        .then(() => {
-          this.stopLoad = false
-        })
+    async reset (paginationLoadPage) {
+      // reset 在瀑布流下，只是清空数据，然后让infiniteScroller继续加载更多数据
+      // 在分页模式下，需要发起一次请求
+      if (this.workListMode === WorkListMode.WATERFALL) {
+        this.seed = Math.floor(Math.random() * 100);
+        this.stopLoad = true
+        this.refreshPageTitle()
+        this.pagination = { currentPage:0, pageSize:12, totalCount:0 }
+        this.works = []
+        this.$refs.infiniteScroller.reset()
+        this.$refs.infiniteScroller.poll()
+        this.$refs.infiniteScroller.trigger()
+        this.$refs.infiniteScroller.resume()
+      } else {
+        const newFiltering = !paginationLoadPage; // 如果没有paginationLoadPage，则表明这是一个修改筛选参数后的刷新，需要从page 1重新开始，否则则不需要完全重新开始，可以沿用之前的totalCount数据，避免画面变化太多
+        if (newFiltering) paginationLoadPage = 1;
+        // console.error("reset page：", paginationLoadPage)
+        if (!paginationLoadPage) {
+          console.warn("分页无效：", paginationLoadPage)
+          return
+        }
+        this.seed = Math.floor(Math.random() * 100);
+        this.stopLoad = true
+        this.works = []
+        this.pagination = {currentPage: paginationLoadPage - 1, pageSize: 12, totalCount: newFiltering ? 0 : this.pagination.totalCount};
+        await this.requestWorksQueue(); // 发送请求时，会自动从ths.pagination.currentPage加一后，因此这里需要先减掉一位
+      }
+    },
+
+    async gotoPage(page) {
+      await this.$router.push({
+        query: {
+          ...this.$route.query,
+          page: page,
+        }
+      })
+      await this.reset(page);
+      // this.$router.go()
+    },
+
+    // 根据当前是否是瀑布流、分页模式，修改url中的query page参数
+    polishQueryParam() {
+      if (this.workListMode == WorkListMode.PAGINATION) {
+        if (!this.$route.query.page) {
+          this.$router.replace({
+            query: {
+              ...this.$route.query,
+              page: 1,
+            }
+          })
+        }
+      } else {
+        if (this.$route.query.page) {
+          const query = Object.assign({}, this.$route.query);
+          delete query.page;
+          this.$router.replace({
+            query
+          })
+        }
+      }
+
     },
 
     // 将一些标签名称转换成可阅读的文字
