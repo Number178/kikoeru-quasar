@@ -121,9 +121,7 @@ export default {
 
   data() {
     return {
-      lrcContent: "",
       lrcObj: null,
-      lrcAvailable: false,
 
       // 音频播放器进度条实现有些trick，普通的slider不能直接用，
       // 因为time的更新源有两个【audio播放】【用户输入】，
@@ -400,20 +398,8 @@ export default {
         }
 
         // 有lrc歌词文件
-        this.lrcAvailable = true;
         console.log('读入歌词');
-        const lrcUrl = `/api/media/stream/${check_response.data.hash}?token=${token}`;
-        const lyricExtension = check_response.data.lyricExtension.toLowerCase();
-
-        // 开始下载具体的lrc内容
-        const response = await this.$axios.get(lrcUrl)
-        console.log('歌词读入成功');
-        console.log('srt convert to lrc');
-        if (lyricExtension == ".srt" || lyricExtension == ".vtt") {
-          response.data = convert_srt_vtt_to_lrc(response.data);
-        }
-        this.lrcObj.setLyric(response.data);
-        this.lrcContent = response.data;
+        this.lrcObj.setLyricObject(check_response.data.lrc);
         this.updateLyric()
         this.SET_HAS_LYRIC(true);
       } catch(error) {
@@ -433,18 +419,14 @@ export default {
 
     resetToNoLyricStatus() {
       // 无歌词文件
-      this.lrcAvailable = false;
       this.lrcObj.setLyric('');
-      this.lrcContent = '';
       this.SET_CURRENT_LYRIC('');
       this.SET_HAS_LYRIC(false);
     },
 
     async loadRemoteAILyricTaskId(aiTaskId) {
       const lrcContent = await ServerApi.downloadLrc(aiTaskId)
-      this.lrcAvailable = true;
       this.lrcObj.setLyric(lrcContent);
-      this.lrcContent = lrcContent;
       this.updateLyric();
       this.SET_HAS_LYRIC(true);
     },

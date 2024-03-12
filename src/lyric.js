@@ -321,6 +321,34 @@ class Lyric {
   }
 
   /**
+   * 直接设置形如下面这样的解析好的歌词对象
+   * [
+        {
+            "time": 3040,
+            "text": "test2 1",
+            "extLrc": []
+        },
+        {
+            "time": 6540,
+            "text": "test2 2",
+            "extLrc": []
+        },
+        {
+            "time": 9000,
+            "text": "test2 3",
+            "extLrc": []
+        }
+    ]
+   * @param {object} lyricObject 
+   */
+  setLyricObject(lyricObject) {
+    this._initTimeStates();
+    this.tags = { ...tags }; // 先忽略掉这些tags设置
+    this._precomputed_offset = Math.trunc(this.tags.offset + this.offset);
+    this.lines = lyricObject.slice(0);
+  }
+
+  /**
    * update time seconds and return whether the lyric should be changed
    * time in seconds
    */
