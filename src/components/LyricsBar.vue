@@ -14,10 +14,10 @@
           @touchstart="onCursorDown"
           :class="$q.dark.isActive ? 'text-purple-7' : 'text-purple-11'">
           <div class="lyricBackground" :class="$q.dark.isActive ? 'lyricBackgroundDarkMode' : 'lyricBackgroundLightMode'">
-            <span id="lyric"
+            <div v-for="oneLineLyric, i in lyricLines" class="lyric" :key="i"
               :style="{'font-size': `${fontSize}rem`}">
-              {{currentLyric}}
-            </span>
+                {{oneLineLyric}}
+          </div>
           </div>
         </div>
       </div>
@@ -33,6 +33,9 @@ export default {
     ...mapState('AudioPlayer', [
       'currentLyric'
     ]),
+    lyricLines() {
+      return this.currentLyric.split("\n")
+    }
   },
 
   data () {
@@ -159,7 +162,7 @@ export default {
     min-width: 1vw;
     max-width: 90vw;
   }
-  #lyric {
+  .lyric {
     text-shadow:1px 1px 2px black;
   }
   .lyricBackground {
