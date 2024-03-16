@@ -399,7 +399,9 @@ export default {
 
         // 有lrc歌词文件
         console.log('读入歌词');
-        this.lrcObj.setLyricObject(check_response.data.lrc);
+        const lyricLines = check_response.data.lrc;
+        this.lrcObj.setLyricObject(lyricLines);
+        this.SET_LYRIC_LINES(lyricLines);
         this.updateLyric()
         this.SET_HAS_LYRIC(true);
       } catch(error) {
