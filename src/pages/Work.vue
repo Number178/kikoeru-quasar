@@ -2,6 +2,7 @@
   <div>
     <WorkDetails :metadata="metadata" @reset="requestData()" @resumeHistroy="resumeMetadataPlayHistroy" @translateCwd="translateCwd" />
     <!-- <WorkQueue :queue="tracks" :editable="false" /> -->
+    <RelatedWorks :metadata="metadata" />
     <WorkTree ref="workTree" :tree="tree" :metadata="metadata" :editable="false" />
   </div>
 </template>
@@ -12,6 +13,7 @@ import WorkDetails from 'components/WorkDetails'
 import WorkTree from 'components/WorkTree'
 import NotifyMixin from '../mixins/Notification.js'
 import { mapState } from 'vuex'
+import RelatedWorks from 'src/components/RelatedWorks.vue'
 
 export default {
   name: 'Work',
@@ -21,7 +23,8 @@ export default {
   components: {
     WorkDetails,
     // WorkQueue,
-    WorkTree
+    WorkTree,
+    RelatedWorks,
   },
 
   data () {

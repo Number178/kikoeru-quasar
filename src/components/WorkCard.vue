@@ -72,13 +72,14 @@
         </div>
       </div>
 
-      <!-- 价格&售出数 -->
+      <!-- 价格&售出数&多语种 -->
       <div v-show="metadata.title" class="row items-center">
         <span class="q-ml-sm text-weight-medium text-h6 text-red">
           {{ metadata.price }}¥
         </span>
         <q-chip size="sm" icon="sell">{{ metadata.dl_count }}</q-chip>
         <q-chip v-if="!metadata.nsfw" class="q-mx-sm" dense style="background: #e6f7d6; color: #56842a">全年龄</q-chip>
+        <q-chip v-if="metadata.relatedWorks.length > 1" size="sm" icon="translate">多语种</q-chip>
       </div>
 
       <!-- 声优 -->
