@@ -13,7 +13,8 @@
           @mousedown="onCursorDown"
           @touchstart="onCursorDown"
           :class="$q.dark.isActive ? 'text-purple-7' : 'text-purple-11'">
-          <div class="lyricBackground" :class="$q.dark.isActive ? 'lyricBackgroundDarkMode' : 'lyricBackgroundLightMode'">
+          <!-- 给歌词组件设置id为lyric，某些第三方歌词悬浮窗功能依赖id查找网页中歌词 -->
+          <div id="lyric" class="lyricBackground" :class="$q.dark.isActive ? 'lyricBackgroundDarkMode' : 'lyricBackgroundLightMode'">
             <div v-for="oneLineLyric, i in lyricLines" class="lyric" :key="i"
               :style="{'font-size': `${fontSize}rem`}">
                 {{oneLineLyric}}
