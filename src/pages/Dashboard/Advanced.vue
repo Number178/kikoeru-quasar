@@ -8,6 +8,17 @@
       <q-list>
         <q-item style="height: 70px;">
           <q-item-section>
+            <q-item-label>强制标签名反和谐</q-item-label>
+            <q-item-label>将目前数据库内存储dlsite标签名，反和谐，恢复原始名称</q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <q-btn icon="restart_alt" @click="uncensorTags"/>
+          </q-item-section>
+        </q-item>
+
+        <q-item style="height: 70px;">
+          <q-item-section>
             <q-item-label>列表展示形式</q-item-label>
             <q-item-label>可选择分页展示或者瀑布流</q-item-label>
           </q-item-section>
@@ -586,6 +597,24 @@ export default {
 
     changeEnableShowRecent(value) {
       this.$store.commit('AudioPlayer/SET_ENABLE_SHOW_RECENT', value);
+    },
+
+    async uncensorTags() {
+      this.$q.dialog({
+        title: '注意',
+        message: '此操作无法回滚，确定要将标签名反和谐吗？',
+        cancel: "取消",
+        ok: "确定"
+      }).onOk(async () => {
+        this.$axios.post('/api/uncensor/tags')
+          .then((_) => {
+            this.$q.notify("修改成功")
+          })
+          .catch((err) => {
+            this.$q.notify("修改失败", err.message)
+            console.error(err)
+          })
+      })
     }
   },
 
