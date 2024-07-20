@@ -38,6 +38,23 @@
 
     <q-card>
       <q-list separator>
+        <!-- 返回上一层文件夹 -->
+        <q-item
+          clickable
+          v-ripple
+          v-if="path.length >= 1"
+          @click="folderGoUp()"
+          class="non-selectable"
+        >
+          <q-item-section avatar style="position: relative;">
+            <q-icon size="34px" color="amber-3" name="folder" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>..</q-item-label>
+            <q-item-label caption lines="1">返回上层文件夹</q-item-label>
+          </q-item-section>
+        </q-item>
+
         <q-item
           clickable
           v-ripple
@@ -242,6 +259,12 @@ export default {
     
     onClickBreadcrumb (index) {
       this.path = this.path.slice(0, index+1)
+    },
+
+    folderGoUp () {
+      if (this.path.length >= 1) {
+        this.path = this.path.slice(0, this.path.length - 1);
+      }
     },
 
     onClickItem (item) {
