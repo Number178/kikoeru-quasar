@@ -78,7 +78,9 @@
 
       <!-- 价格&售出数 -->
       <div class="q-pt-sm q-pb-none">
-        <span class="q-mx-sm text-weight-medium text-h6 text-red">{{metadata.price}} 日元</span> 售出数: {{metadata.dl_count}}
+        <span class="q-mx-sm text-weight-medium text-h6 text-red">{{metadata.price}} 日元</span>
+        <q-chip size="md" icon="sell">售出数: {{metadata.dl_count}}</q-chip>
+        <q-chip v-if="totalDuration" size="md" icon="schedule">总时长: {{humanReadableSeconds(totalDuration)}}</q-chip>
       </div>
 
       <!-- 标签 -->
@@ -198,7 +200,7 @@ import CoverSFW from 'components/CoverSFW'
 import WriteReview from './WriteReview'
 import NotifyMixin from '../mixins/Notification.js'
 import { mapState } from 'vuex'
-import { idNumberToCode } from 'src/utils'
+import { idNumberToCode, humanReadableSeconds } from 'src/utils'
 
 export default {
   name: 'WorkDetails',
@@ -239,6 +241,13 @@ export default {
       return idNumberToCode(this.metadata.id);
     },
 
+    totalDuration() {
+      if (this.metadata.memo && this.metadata.memo.totalDuration) {
+        return this.metadata.memo.totalDuration;
+      }
+      return null;
+    },
+
     ...mapState('AudioPlayer', [
       'playing',
       'playWorkId'
@@ -265,6 +274,7 @@ export default {
   },
 
   methods: {
+    humanReadableSeconds,
     setProgress (newProgress) {
       this.progress = newProgress;
       const submitPayload = {

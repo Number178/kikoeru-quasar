@@ -63,24 +63,6 @@ export function codeToIdNumber(code) {
   throw Error(`unkown code format: ${code}`)
 }
 
-export function formatSeconds(seconds) {
-  let h = Math.floor(seconds / 3600) < 10
-    ? '0' + Math.floor(seconds / 3600)
-    : Math.floor(seconds / 3600)
-
-  let m = Math.floor((seconds / 60 % 60)) < 10
-    ? '0' + Math.floor((seconds / 60 % 60))
-    : Math.floor((seconds / 60 % 60))
-
-  let s = Math.floor((seconds % 60)) < 10
-    ? '0' + Math.floor((seconds % 60))
-    : Math.floor((seconds % 60))
-
-  return h === "00"
-    ? m + ":" + s
-    : h + ":" + m + ":" + s
-}
-
 // 解决字符串到正则当中的问题
 function escapeRegExp(string) {
     return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // $& means the whole matched string
@@ -309,4 +291,46 @@ export const AdvanceSearchCondType = {
 export const WorkListMode = {
   PAGINATION: 'pagination',
   WATERFALL: 'waterfall',
+}
+
+// 以 : 分隔的标准时间字符串，例如：1:23:56、45:56、00:23
+export function formatSeconds(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const h = `${hours}`
+  const m = `${Math.floor(seconds / 60) % 60}`.padStart(2, "0")
+  const s = `${Math.floor(seconds) % 60}`.padStart(2, "0")
+
+  return hours === 0
+    ? m + ":" + s
+    : h + ":" + m + ":" + s
+}
+
+// 显示完整的时间信息，例如 3小时23分钟54秒、34分钟23秒
+export function humanReadableSeconds(seconds) {
+  const hour = Math.floor(seconds / 3600)
+  const minute = Math.floor(seconds / 60) % 60
+  const sec = Math.floor(seconds) % 60
+
+  let str = ""
+  if (hour > 0) str += `${hour}时`
+  if (minute > 0) str += `${minute}分`
+  str += `${sec}秒`
+  return str
+}
+
+// 显示短的时间信息，例如 3小时23分钟、45分钟、54秒
+// 小时、分钟有数时，忽略秒数
+export function shortHumanReadableSeconds(seconds) {
+  const hour = Math.floor(seconds / 3600)
+  const minute = Math.floor(seconds / 60) % 60
+  const sec = Math.floor(seconds) % 60
+
+  let str = ""
+  if (hour > 0) str += `${hour}时`
+  if (minute > 0) str += `${minute}分`
+  
+  if (hour <= 0 && minute <= 0) {
+    str += `${sec}秒`
+  }
+  return str
 }

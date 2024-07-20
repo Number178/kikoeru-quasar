@@ -111,6 +111,7 @@
 <script>
 import WriteReview from './WriteReview'
 import NotifyMixin from '../mixins/Notification.js'
+import { humanReadableSeconds } from 'src/utils.js'
 
 export default {
   name: 'FavListItem',
@@ -166,17 +167,7 @@ export default {
   },
 
   methods: {
-    humanReadableSeconds(seconds) {
-      const hour = Math.floor(seconds / 3600)
-      const minute = Math.floor(seconds / 60)
-      const sec = Math.floor(seconds) % 60
-
-      let str = ""
-      if (hour > 0) str += `${hour}小时`
-      if (minute > 0) str += `${minute}分钟`
-      str += `${sec}秒`
-      return str
-    },
+    humanReadableSeconds,
 
     setMetadata () {
       if (this.metadata.userRating) {
