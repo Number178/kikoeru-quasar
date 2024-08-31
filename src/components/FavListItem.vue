@@ -45,7 +45,7 @@
             icon-half="star_half"
             class="col-auto"
           />
-          <span class="col-auto text-grey ">{{metadata.updated_at}}</span>
+          <span class="col-auto text-grey ">{{metadata.review_updated_at}}</span>
         </div>
 
         <q-item-label class="q-pt-sm" v-if="mode === 'review'">
