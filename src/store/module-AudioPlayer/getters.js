@@ -3,7 +3,8 @@ const getters = {
     return state.queue[state.queueIndex] || {
       hash: '',
       title: '',
-      workTitle: ''
+      subtitle: null, // 文件夹路径
+      workTitle: '',
     }
   },
 

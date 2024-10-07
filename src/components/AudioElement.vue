@@ -174,6 +174,7 @@ export default {
       'lyricOffsetSeconds',
       'enablePIPLyrics',
       'lyricLines',
+      'hasLyric',
     ]),
 
     ...mapGetters('AudioPlayer', [
@@ -333,7 +334,10 @@ export default {
       // 当目前的播放位置已更改时触发
       this.SET_CURRENT_TIME(this.player.currentTime)
       // if (this.enablePIPLyrics) this.debouncedPlayLrc(false) // 开启桌面歌词后，用视频的time更新事件驱动歌词更新，false表示禁用掉LrcObject本身的事件更新
-      this.updateLyric();
+
+      if (this.hasLyric) {
+        this.updateLyric();
+      }
       if (this.sleepMode && this.sleepTime && Date.now() > this.sleepTime) {
         // Persist sleep mode settings
         this.$q.sessionStorage.set('sleepTime', null)
@@ -429,6 +433,7 @@ export default {
       // 无歌词文件
       this.lrcObj.setLyric('');
       this.SET_CURRENT_LYRIC('');
+      this.SET_LYRIC_LINES([]);
       this.SET_HAS_LYRIC(false);
     },
 

@@ -170,6 +170,28 @@ export const ServerApi = {
     const response = await axios.get(`/api/lyric/translate/lrc`, { params: { id } });
     return response.data.lrcContent;
   },
+
+  async queryLyric(audioHash) {
+    const response = await axios.get(`/api/media/query-lrc/${audioHash}`);
+    return response.data.lyricList;
+  },
+
+  // 有歌词文件hash或者ai歌词id的情况下，获取歌词内容，返回parse好的json格式
+  // lyric hash 102234/2/0
+  // lyric hash 102234/2/1 ai歌词
+  async fetchLyric(lyricHash) {
+    const response = await axios.get(`/api/media/fetch-lrc/${lyricHash}`);
+    return response.data.lrc;
+  },
+
+  // 保存歌词文件到本地，只支持vtt格式
+  async saveLyric(workId, writePath, lyricLines) {
+    const response = await axios.post(`/api/media/save-lrc/${workId}`, {
+      writePath,
+      lrc: lyricLines,
+    });
+    return response.data;
+  },
 }
 
 export function editDistance(s1, s2) {

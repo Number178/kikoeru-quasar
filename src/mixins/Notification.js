@@ -9,6 +9,14 @@ export default {
       })
     },
 
+    showToast(message, millis) {
+      this.$q.notify({
+        message,
+        color: 'secondary',
+        timeout: millis
+      });
+    },
+
     showWarnNotif (message) {
       this.$q.notify({
         message,
