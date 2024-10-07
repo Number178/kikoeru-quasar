@@ -173,6 +173,7 @@ export default {
       'enableVideoSource',
       'lyricOffsetSeconds',
       'enablePIPLyrics',
+      'lyricLines',
     ]),
 
     ...mapGetters('AudioPlayer', [
@@ -243,6 +244,9 @@ export default {
     lyricOffsetSeconds() {
       this.updateLyric() // 强制更新一下歌词时间
     },
+    lyricLines(lines) {
+      this.lrcObj.setLyricObject(lines);
+    },
   },
 
   created() {
@@ -285,6 +289,7 @@ export default {
       'NEXT_TRACK',
       'PREVIOUS_TRACK',
       'SET_CURRENT_LYRIC',
+      'SET_CURRENT_LYRIC_LINE_NUMBER',
       'SET_LYRIC_LINES',
       'SET_VOLUME',
       'CLEAR_SLEEP_MODE',
@@ -319,7 +324,8 @@ export default {
       const currentTime = this.player.currentTime + this.lyricOffsetSeconds;
       if (this.lrcObj.updateTime(currentTime)) {
         // need update lyric text
-        this.SET_CURRENT_LYRIC(this.lrcObj.getCurrentLyric());
+        this.SET_CURRENT_LYRIC(this.lrcObj.getCurrentLyric(currentTime));
+        this.SET_CURRENT_LYRIC_LINE_NUMBER(this.lrcObj.currentLineNumber);
       }
     },
 
@@ -378,9 +384,7 @@ export default {
     },
 
     createLrcObj () {
-      this.lrcObj = new Lyric((newLines) => {
-        this.SET_LYRIC_LINES(newLines);
-      })
+      this.lrcObj = new Lyric()
     },
 
     async loadLrcFile () {
@@ -400,10 +404,12 @@ export default {
         // 有lrc歌词文件
         console.log('读入歌词');
         const lyricLines = check_response.data.lrc;
-        this.lrcObj.setLyricObject(lyricLines);
+        // this.lrcObj.setLyricObject(lyricLines);
         this.SET_LYRIC_LINES(lyricLines);
-        this.updateLyric()
-        this.SET_HAS_LYRIC(true);
+        this.$nextTick(() => {
+          this.updateLyric();
+          this.SET_HAS_LYRIC(true);
+        })
       } catch(error) {
         if (error.response) {
           // 请求已发出，但服务器响应的状态码不在 2xx 范围内

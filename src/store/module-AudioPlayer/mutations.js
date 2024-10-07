@@ -162,6 +162,9 @@ const mutations = {
   SET_CURRENT_LYRIC: (state, line) => {
     state.currentLyric = line
   },
+  SET_CURRENT_LYRIC_LINE_NUMBER: (state, lineNumber) => {
+    state.currentLyricLineNumber = lineNumber
+  },
   SET_LYRIC_LINES: (state, lines) => {
     state.lyricLines = lines
   },

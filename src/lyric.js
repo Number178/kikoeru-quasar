@@ -217,6 +217,7 @@ class Lyric {
     return (getNow() - this._performanceTime) * this._playbackRate + this._startTime
   }
 
+  // line number start from 0
   _findCurLineNum(curTime, startIndex = 0) {
     if (curTime <= 0) return 0
     const length = this.lines.length
@@ -354,26 +355,66 @@ class Lyric {
    */
   updateTime(seconds) {
     if (this.lines.length === 0) return false;
-    if (this.minBoundSeconds <= seconds && seconds <= this.maxBoundSeconds) {
+    if (this.minBoundSeconds <= seconds && seconds < this.maxBoundSeconds) {
         return false; // no need to update
     }
     
     const milliseconds = seconds * 1000 + this._precomputed_offset;
     const quickSearchIndex = this.currentLineNumber > 0 && seconds > this.maxBoundSeconds ? this.currentLineNumber : 0;
     const line = this._findCurLineNum(milliseconds, quickSearchIndex);
-    
-    this.minBoundSeconds = line == 0 ? 0 : this.lines[line-1].time / 1000;
-    this.maxBoundSeconds = line + 1 >= this.lines.length ? Infinity : this.lines[line + 1].time / 1000;
+
+    const lyric = this.lines[line];
+
+    // | *   <   lyric    >|
+    if (milliseconds < lyric.time) {
+      this.minBoundSeconds = line == 0 ? 0 : this.lines[line - 1].time / 1000; // 播放时间在当前歌词时间之前的话，则讲区域选择在前一个歌词区间内
+      this.maxBoundSeconds = lyric.time / 1000;
+
+    // | *   <   lyric    >|
+    } else {
+      if (line + 1 < this.lines.length) {
+        // 不是最后一条歌词
+        if (lyric.timeEnd !== undefined) {
+          // 当前歌词有终止时间，需要判断播放时间是否已经超出终止时间
+          if (milliseconds < lyric.timeEnd) { // 没有超出
+            this.minBoundSeconds = lyric.time / 1000;
+            this.maxBoundSeconds = lyric.timeEnd / 1000;
+          } else { // 已经超出，当前歌词其实已经结束，下次更新时间时下一条歌词
+            this.minBoundSeconds = lyric.timeEnd / 1000;
+            this.maxBoundSeconds = this.lines[line + 1].time / 1000;
+          }
+        } else {
+          this.minBoundSeconds = lyric.time / 1000;
+          this.maxBoundSeconds = this.lines[line + 1].time / 1000;
+        }
+      } else {
+        // 最后一个歌词，无需继续更新
+        this.minBoundSeconds = lyric.time / 1000;
+        this.maxBoundSeconds = (lyric.timeEnd || Infinity) / 1000;
+      }
+    }
     this.currentLineNumber = line;
     return true; // outsider need get new lyric text by call getCurrentLyric()
   }
 
   /**
+   * @param {*} currentTime 秒，可选的当前时间，如果提供，能够在更精准的结束时提前返回无歌词状态
    * @returns current display lyric
    */
-  getCurrentLyric() {
-    if (this.lines.length === 0) return '';
-    return this.lines[this.currentLineNumber].text;
+  getCurrentLyric(currentTime) {
+    const noopLyric = "...";
+    if (this.lines.length === 0) return noopLyric;
+    if (currentTime) {
+      const milliseconds = currentTime * 1000 + this._precomputed_offset;
+      const lyric = this.lines[this.currentLineNumber];
+      if (lyric.time <= milliseconds && milliseconds <= (lyric.timeEnd || Infinity)) {
+        return lyric.text;
+      } else {
+        return noopLyric;
+      }
+    } else {
+      return this.lines[this.currentLineNumber].text;
+    }
   }
 }
 

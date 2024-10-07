@@ -61,6 +61,7 @@ export default function () {
 
     hasLyric: false,
     currentLyric: '',
+    currentLyricLineNumber: 0,
     lyricLines: [], // [{time: millis, text: 'kkk', extendedLyrics: []}]
 
     lyricOffsetSeconds: 0,

@@ -294,15 +294,18 @@ export const WorkListMode = {
 }
 
 // 以 : 分隔的标准时间字符串，例如：1:23:56、45:56、00:23
-export function formatSeconds(seconds) {
+export function formatSeconds(seconds, showMillis = false) {
   const hours = Math.floor(seconds / 3600);
   const h = `${hours}`
   const m = `${Math.floor(seconds / 60) % 60}`.padStart(2, "0")
   const s = `${Math.floor(seconds) % 60}`.padStart(2, "0")
 
+  let ms = Math.floor(seconds * 1000) % 1000
+  let mss = showMillis ? "." + `${ms}`.padStart(3, "0") : ""
+
   return hours === 0
-    ? m + ":" + s
-    : h + ":" + m + ":" + s
+    ? m + ":" + s + mss
+    : h + ":" + m + ":" + s + mss
 }
 
 // 显示完整的时间信息，例如 3小时23分钟54秒、34分钟23秒
@@ -333,4 +336,8 @@ export function shortHumanReadableSeconds(seconds) {
     str += `${sec}秒`
   }
   return str
+}
+
+export function deepCopy(obj) {
+  return JSON.parse(JSON.stringify(obj));
 }

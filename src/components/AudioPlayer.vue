@@ -392,9 +392,11 @@
     </q-dialog>
 
     <!-- 歌词跳转 -->
-    <q-dialog v-model="showLyricSeekList">
+    <q-dialog v-model="showLyricSeekList" seamless>
       <LyricSelection />
     </q-dialog>
+
+
   </div>
 </template>
 
