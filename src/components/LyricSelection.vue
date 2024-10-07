@@ -6,10 +6,10 @@
     </q-card-section>
 
     <q-card-section class="row justify-between">
-      <q-btn color="warning" @click="uploadData">歌词保存</q-btn>
+      <q-btn color="warning" @click="uploadData">保存歌词</q-btn>
       <q-btn color="secondary" @click="fetchOtherLyricFiles">选择其他歌词</q-btn>
       <q-btn color="negative" @click="closeLyric">关闭歌词</q-btn>
-      <q-btn color="primary" @click="showCurrentLyric">转到当前播放歌词</q-btn>
+      <q-btn color="primary" @click="showCurrentLyric">转到当前段落</q-btn>
       <q-toggle v-model="autoTrackCurrentLine" label="自动跟踪当前歌词" />
     </q-card-section>
 
