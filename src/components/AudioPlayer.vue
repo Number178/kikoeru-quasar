@@ -114,18 +114,17 @@
               </q-tooltip>
             </q-btn>
 
-            <!--歌词跳转-->
+            <!--歌词选择-->
             <q-btn 
-              v-if="hasLyric" 
               flat
               dense 
               size="md" 
               padding="none sm"
-              icon="format_align_left" 
+              icon="subtitles" 
               @click="showLyricSeekList = !showLyricSeekList" 
             >
               <q-tooltip anchor="top middle" self="bottom middle">
-                歌词跳转
+                歌词选择
               </q-tooltip>
             </q-btn>
 
@@ -188,7 +187,6 @@
                   <q-item-section avatar>
                     <q-icon :name="hideSeekButton ? 'done' : ''" />
                   </q-item-section>
-
                   <q-item-section>
                     隐藏封面按钮
                   </q-item-section>
@@ -395,32 +393,7 @@
 
     <!-- 歌词跳转 -->
     <q-dialog v-model="showLyricSeekList">
-      <q-card class="current-play-list">
-        <q-card-section>
-          <div class="text-h6">歌词跳转</div>
-        </q-card-section>
-        
-        <q-separator />
-
-        <!-- 音频文件列表 -->
-        <q-list style="max-height: 450px" class="scroll">
-          <q-item
-            clickable
-            v-ripple
-            v-for="(lyric, index) in lyricLines"
-            :key="index"
-            style="padding: 0px 10px;"
-            @click="onClickLyricSeek(lyric)"
-          >
-            <q-item-section side>
-              <q-item-label>{{ formatSeconds(lyric.time / 1000) }}</q-item-label>
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>{{ lyric.text }}</q-item-label>
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </q-card>
+      <LyricSelection />
     </q-dialog>
   </div>
 </template>
@@ -433,6 +406,7 @@ import AudioEqualizer from 'components/AudioEqualizer'
 import { mapState, mapGetters, mapMutations } from 'vuex'
 import { formatSeconds } from '../utils'
 import { LocalStorage, debounce } from 'quasar'
+import LyricSelection from './LyricSelection.vue'
 
 export default {
   name: 'AudioPlayer',
@@ -442,6 +416,7 @@ export default {
     AudioElement,
     Scrollable,
     AudioEqualizer,
+    LyricSelection,
   },
 
   data () {
@@ -756,11 +731,6 @@ export default {
         this.SET_TRACK(index)
         this.showCurrentPlayList = false
       }
-    },
-
-    onClickLyricSeek (lyric) {
-      console.log("click lyric seek: ", lyric)
-      this.SET_NEW_CURRENT_TIME(lyric.time / 1000 - this.lyricOffsetSeconds) // 跳转歌词时需要考虑到歌词偏移量
     },
 
     onMoved(moved) {
