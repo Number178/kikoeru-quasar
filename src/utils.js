@@ -192,6 +192,20 @@ export const ServerApi = {
     });
     return response.data;
   },
+
+  // 保存meta信息，包括 title、tags、vas
+  async saveEditMeta(workId, meta) {
+    const response = await axios.post(`/api/edit/work/${workId}`, meta);
+    return response.data;
+  },
+
+  // 获取数据库中已有可选项，声优/标签/社团
+  // candidateType: va, tag, circle
+  async getCandidates(candidateType) {
+
+    const items = (await axios.get(`/api/${candidateType}s`)).data.slice(); // 注意末尾加s表示获取多个可选项
+    return items.sort((a,b) => b.count - a.count);
+  }
 }
 
 export function editDistance(s1, s2) {

@@ -12,10 +12,8 @@
     <div class="col-md-6 col-12 q-pa-sm">
       <div class="q-px-sm q-py-none">
         <!-- 标题 -->
-        <div class="text-h6 text-weight-regular">
-          <router-link :to="`/work/${metadata.id}`" class="text-secondary">
-            {{metadata.title}}
-          </router-link>
+        <div class="text-h6 text-weight-regular text-secondary">
+          {{metadata.title}}
         </div>
 
         <!-- 社团名 -->
@@ -109,6 +107,8 @@
         </router-link>
       </div>
 
+      <q-btn dense @click="showEditMetaDialog = true" color="cyan q-mt-sm shadow-4 q-mx-xs q-px-sm" label="修改作品信息" />
+
       <q-btn-dropdown
         dense
         class="q-mt-sm shadow-4 q-mx-xs q-pl-sm"
@@ -191,6 +191,9 @@
       </q-btn-dropdown>
 
       <WriteReview v-if="showReviewDialog" @closed="processReview" :workid="metadata.id" :metadata="metadata"></WriteReview>
+      <q-dialog v-model="showEditMetaDialog">
+        <EditMeta :workid="metadata.id" :metadata="metadata"></EditMeta>
+      </q-dialog>
     </div>
   </div>
 </template>
@@ -198,6 +201,7 @@
 <script>
 import CoverSFW from 'components/CoverSFW'
 import WriteReview from './WriteReview'
+import EditMeta from './EditMeta'
 import NotifyMixin from '../mixins/Notification.js'
 import { mapState } from 'vuex'
 import { idNumberToCode, humanReadableSeconds } from 'src/utils'
@@ -209,7 +213,8 @@ export default {
 
   components: {
     CoverSFW,
-    WriteReview
+    WriteReview,
+    EditMeta,
   },
 
   props: {
@@ -225,6 +230,7 @@ export default {
       userMarked: false,
       progress: '',
       showReviewDialog: false,
+      showEditMetaDialog: false, // 显示元信息编辑面板
       showTags: true
     }
   },
