@@ -154,15 +154,17 @@ export const ServerApi = {
     return response.data;
   },
 
-  async deleteTask(id) {
+  // 删除一个翻译任务时，只传第一个id参数，
+  // 删除多个翻译任务时，id传0，deleteIdArr传id数组，例如[1,2,333,42]
+  async deleteTask(id, idArr) {
     const url = `/api/lyric/translate/${id}`;
-    const response = await axios.delete(url);
+    const response = await axios.delete(url, { data: { idArr }});
     return response.data;
   }, 
 
-  async redoTask(id) {
+  async redoTask(id, idArr) {
     const url = `/api/lyric/translate/redo/${id}`;
-    const response = await axios.post(url);
+    const response = await axios.post(url, { idArr });
     return response.data;
   },
 

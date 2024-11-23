@@ -29,7 +29,11 @@
     </div>
 
     <!-- 刷新 -->
-    <q-btn @click="resetLoadedData" class="full-width" color="primary">刷新</q-btn>
+    <div class="row justify-between q-mx-sm">
+      <q-btn @click="resetLoadedData" class="col-8 q-pa-sm" color="primary">刷新</q-btn>
+      <q-btn @click="batchOpTasks('delete')" class="col-1 q-pa-sm" color="negative">批量删除</q-btn>
+      <q-btn @click="batchOpTasks('redo')" class="col-1 q-pa-sm" color="warning">批量重试</q-btn>
+    </div>
     <!--<q-toggle v-model="autoRefresh" :label="autoRefresh ? '自动刷新' : '关闭自动刷新'" />-->
 
     <!--任务列表-->
@@ -155,6 +159,39 @@ export default {
       this.stopLoadingPage = false; // unlock scroller
       console.warn("resetLoadedData finished, unfreeze scroller")
     },
+
+    async batchOpTasks(op) {
+      const count = this.tasks.length;
+
+      const opBundle = {
+        "delete": {
+          desc: "删除",
+          opFunc: ServerApi.deleteTask,
+        },
+        "redo": {
+          desc: "重试",
+          opFunc: ServerApi.redoTask,
+        }
+      }[op];
+
+      this.$q.dialog({
+        title: `批量${opBundle.desc}翻译任务`,
+        message: `这将会${opBundle.desc}目前已显示出来的${count}个翻译任务，请确认`,
+        ok: {
+          label: `确认${opBundle.desc}`,
+          color: 'negative',
+        },
+        cancel: {
+          label: "取消",
+          color: "secondary",
+        }
+      }).onOk(async () => {
+        console.log(`${opBundle.desc}${count}个翻译任务`);
+        await opBundle.opFunc(0, this.tasks.map(task => task.id));
+        this.resetLoadedData();
+      })
+    },
+
     async loadFurtherTasks() {
       let page = null;
       try {
