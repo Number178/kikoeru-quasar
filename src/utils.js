@@ -1,4 +1,5 @@
 import axios from "axios";
+
 /**
  * 格式化 id，适配 8 位、6 位 id，转换成带有RJ前缀的番号
  * 为了兼容BJ等其他形式的作品番号，规定：
@@ -207,7 +208,44 @@ export const ServerApi = {
 
     const items = (await axios.get(`/api/${candidateType}s`)).data.slice(); // 注意末尾加s表示获取多个可选项
     return items.sort((a,b) => b.count - a.count);
+  },
+
+  // 上传更新作品封面
+  // coverType目前只支持main类型，'main', 'sam', '240x240', '360x360'
+  async saveEditImg(workId, img_base64, coverType = "main", asFileName = "img.jpg") {
+    const blob = await base64ToBlob(img_base64, "image/jpeg");
+    const formData = new FormData();
+    formData.append("file", blob, asFileName);
+    formData.append("type", coverType);
+    const response = await axios.post(`/api/edit/img/${workId}`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
+
+  // 恢复原始作品封面
+  async recoverEditImg(workId, coverType="main") {
+    const response = await axios.post(`/api/edit/recover/img/${workId}`, {type: coverType});
+    return response.data;
   }
+}
+
+// 将 Base64 转换为 Blob
+function base64ToBlob(base64, mimeType="image/jpeg") {
+  return new Promise((resolve, reject) => {
+      const prefix = `data:${mimeType};base64,`; // 这里假设您要上传的是 PNG 图像
+      const base64Data = base64.startsWith(prefix) ? base64.slice(prefix.length) : base64;
+      const byteCharacters = atob(base64Data);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: mimeType });
+      resolve(blob);
+  });
 }
 
 export function editDistance(s1, s2) {

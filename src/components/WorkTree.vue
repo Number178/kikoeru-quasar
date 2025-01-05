@@ -10,6 +10,10 @@
       </q-breadcrumbs-el>
     </q-breadcrumbs>
 
+    <q-dialog v-model="edit_img">
+      <ImageEditor :src="edit_img_src" :work_id="metadata.id" />
+    </q-dialog>
+
     <q-dialog v-model="preview_img" full-width>
       <q-card v-if="preview_img_list.length">
         <q-card-section>
@@ -112,6 +116,10 @@
                 <q-item-section>下一曲播放</q-item-section>
               </q-item>
 
+              <q-item clickable @click="editImg(item)" v-if="item.type === 'image'">
+                <q-item-section>编辑作为封面</q-item-section>
+              </q-item>
+
               <q-item clickable @click="download(item)">
                 <q-item-section>下载文件</q-item-section>
               </q-item>
@@ -134,6 +142,7 @@ import { audioLyricNameMatch, basenameWithoutExt, ServerApi, AILyricTaskStatus }
 import { debounce } from 'quasar';
 import { formatSeconds } from '../utils'
 import NotifyMixin from '../mixins/Notification.js'
+import ImageEditor from './ImageEditor.vue';
 
 export default {
   name: 'WorkTree',
@@ -141,6 +150,7 @@ export default {
 
   components: {
     AIStatus,
+    ImageEditor,
   },
 
   data() {
@@ -148,6 +158,8 @@ export default {
       path: [],
       internalTree: [],
       preview_img: false,
+      edit_img: false, // 编辑图像
+      edit_img_src: "", // 编辑图像url
       preview_img_idx: 0,
       preview_img_list: [],
       preview_img_hash: "",
@@ -401,6 +413,11 @@ export default {
       if (this.preview_img_list.length <= 1) return;
       const length = this.preview_img_list.length;
       this.preview_img_idx = (length +this.preview_img_idx + (next ? 1 : -1) ) % length;
+    },
+
+    editImg(item) {
+      this.edit_img_src = this.originalImgSrc(item);
+      this.edit_img = true;
     },
 
     async updateTreeAITaskStatus() {

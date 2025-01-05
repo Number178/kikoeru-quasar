@@ -179,6 +179,12 @@
             </q-item-section>
           </q-item>
 
+          <q-item clickable v-close-popup @click="recoverOriginCover">
+            <q-item-section>
+              <q-item-label>恢复原始作品封面</q-item-label>
+            </q-item-section>
+          </q-item>
+
           <q-item clickable v-close-popup @click="fixGBKShiftJISEncodingBug(false)">
             <q-item-section avatar>
               <q-avatar icon="warning" text-color="negative"/>
@@ -204,7 +210,7 @@ import WriteReview from './WriteReview'
 import EditMeta from './EditMeta'
 import NotifyMixin from '../mixins/Notification.js'
 import { mapState } from 'vuex'
-import { idNumberToCode, humanReadableSeconds } from 'src/utils'
+import { idNumberToCode, humanReadableSeconds, ServerApi } from 'src/utils'
 
 export default {
   name: 'WorkDetails',
@@ -366,6 +372,18 @@ export default {
       try {
         const response = await this.$axios.post(`/api/work/scan/${this.metadata.id}`);
         if (response.data.memo) {
+          this.$router.go(0);
+        }
+      } catch(err) {
+        console.error(err);
+        this.showErrNotif(err.message || err);
+      }
+    },
+
+    async recoverOriginCover() {
+      try {
+        const data = await ServerApi.recoverEditImg(this.metadata.id);
+        if (data.success) {
           this.$router.go(0);
         }
       } catch(err) {
