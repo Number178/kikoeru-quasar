@@ -22,6 +22,8 @@
               <div class="text-h6">{{preview_img_name}}</div>
               <div class="text-subtitle2">{{ preview_img_idx+1 }}/{{ preview_img_list.length }}</div>
             </div>
+
+            <q-btn outline @click="editImg(preview_img_list[preview_img_idx])">编辑作为封面</q-btn>
             <div v-if="playWorkId > 0" class="col-auto">
               <q-btn outline @click="setVisualPlayerCover(preview_img_list[preview_img_idx])">用作可视化封面</q-btn>
             </div>
