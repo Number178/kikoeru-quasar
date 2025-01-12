@@ -382,10 +382,18 @@ export default {
 
     async recoverOriginCover() {
       try {
-        const data = await ServerApi.recoverEditImg(this.metadata.id);
-        if (data.success) {
-          this.$router.go(0);
+        let data = await ServerApi.recoverEditImg(this.metadata.id, "main");
+        if (!data.success) {
+          this.showErrNotif("recover main cover failed");
+          return;
         }
+
+        data = await ServerApi.recoverEditImg(this.metadata.id, "sam");
+        if (!data.success) {
+          this.showErrNotif("recover sam cover failed");
+          return;
+        }
+        this.$router.go(0);
       } catch(err) {
         console.error(err);
         this.showErrNotif(err.message || err);
