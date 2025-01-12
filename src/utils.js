@@ -10,7 +10,7 @@ import axios from "axios";
  * @param {number} id
  * @return {string}
  */
-const ID_TYPE_LIST = ["RJ", "BJ", "VJ"];
+const ID_TYPE_LIST = ["RJ", "BJ", "VJ", "CC"];
 const idSplitter = 1e12
 export function getIdType(id) {
   const t = typeof(id);
