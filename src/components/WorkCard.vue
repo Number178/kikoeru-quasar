@@ -131,7 +131,6 @@ export default {
     return {
       rating: 0,
       userMarked: false,
-      showTags: true
     }
   },
 
@@ -162,11 +161,6 @@ export default {
     } else {
       this.userMarked = false;
       this.rating = this.metadata.rate_average_2dp || 0;
-    }
-
-    // 极个别作品没有标签
-    if (!this.metadata.tags || this.metadata.tags.length === 0 || this.metadata.tags[0].name === null) {
-      this.showTags = false;
     }
   },
 
