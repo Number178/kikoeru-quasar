@@ -417,3 +417,10 @@ export function shortHumanReadableSeconds(seconds) {
 export function deepCopy(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
+
+export function getImportantPathArr(tree) {
+  const a = tree.filter(item => item.type == "folder" && item.important);
+  if (a.length <= 0) return [];
+  const subTree = a[0];
+  return [subTree.title, ...getImportantPathArr(subTree.children)];
+}

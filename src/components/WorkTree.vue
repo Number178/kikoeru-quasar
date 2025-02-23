@@ -182,6 +182,11 @@ export default {
     metadata: {
       type: Object,
       required: true,
+    },
+    // 用于立即打开文件夹的路径，比如某些文件夹音频文件数量最多，立即打开这里
+    importantTreePathArr: {
+      type: Array,
+      required: true,
     }
   },
 
@@ -190,6 +195,10 @@ export default {
       this.internalTree = value;
       this.initPath();
       this.updateTreeAITaskStatus();
+    },
+
+    importantTreePathArr() {
+      this.path = this.importantTreePathArr;
     },
 
     sumAITaskStatus(currentStatus) {

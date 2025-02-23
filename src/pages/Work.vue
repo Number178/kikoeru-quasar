@@ -3,7 +3,7 @@
     <WorkDetails :metadata="metadata" @reset="requestData()" @resumeHistroy="resumeMetadataPlayHistroy" @translateCwd="translateCwd" />
     <!-- <WorkQueue :queue="tracks" :editable="false" /> -->
     <RelatedWorks :metadata="metadata" />
-    <WorkTree ref="workTree" :tree="tree" :metadata="metadata" :editable="false" />
+    <WorkTree ref="workTree" :tree="tree" :metadata="metadata" :editable="false" :importantTreePathArr="importantTreePathArr" />
   </div>
 </template>
 
@@ -14,6 +14,7 @@ import WorkTree from 'components/WorkTree'
 import NotifyMixin from '../mixins/Notification.js'
 import { mapState } from 'vuex'
 import RelatedWorks from 'src/components/RelatedWorks.vue'
+import { getImportantPathArr } from 'src/utils.js'
 
 export default {
   name: 'Work',
@@ -34,7 +35,8 @@ export default {
         id: parseInt(this.$route.params.id),
         circle: {}
       },
-      tree: []
+      tree: [],
+      importantTreePathArr: [],
     }
   },
 
@@ -84,6 +86,7 @@ export default {
       try {
         const response = await this.$axios.get(`/api/tracks/${this.workid}`);
         this.tree = response.data;
+        this.importantTreePathArr = getImportantPathArr(response.data);
       } catch (error) {
         if (error.response) {
           // 请求已发出，但服务器响应的状态码不在 2xx 范围内
