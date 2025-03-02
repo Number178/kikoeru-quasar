@@ -293,6 +293,67 @@
       <q-list>
         <q-item style="height: 70px;">
           <q-item-section>
+            <q-item-label>重点文件展示配置</q-item-label>
+            <q-item-label caption>配置哪些是重点文件，作品详情首次展示时，自动跳转到这些文件数量最多，或者统计时长最长的文件夹</q-item-label>
+          </q-item-section>
+
+          <q-item-section>
+            <div>
+                  <q-btn
+                    padding="none sm"
+                    color="primary"
+                    size="sm"
+                    class="q-ma-sm"
+                    @click="config.importantWorkTreeOption = 'off'"
+                  >关闭</q-btn>
+                  <q-btn
+                    padding="none sm"
+                    color="primary"
+                    size="sm"
+                    class="q-ma-sm"
+                    @click="config.importantWorkTreeOption = 'count:mp3$'"
+                  >mp3数量最多</q-btn>
+                  <q-btn
+                    padding="none sm"
+                    color="primary"
+                    size="sm"
+                    class="q-ma-sm"
+                    @click="config.importantWorkTreeOption = 'count:(mp3|wav)$'"
+                  >mp3或wav数量最多</q-btn>
+                  <q-btn
+                    padding="none sm"
+                    color="primary"
+                    size="sm"
+                    class="q-ma-sm"
+                    @click="config.importantWorkTreeOption = 'time:(mp3|wav)$'"
+                  >mp3或wav总计时长最长</q-btn>
+                  <q-btn
+                    padding="none sm"
+                    color="primary"
+                    size="sm"
+                    class="q-ma-sm"
+                    @click="config.importantWorkTreeOption = 'time:(mp3|wav|mp4)$'"
+                  >mp3、wav、mp4总计时长最长</q-btn>
+                </div>
+          </q-item-section>
+
+
+          <q-item-section avatar>
+            <q-input
+              v-model.number="config.importantWorkTreeOption"
+              type="text"
+              input-class="text-right"
+              :error="!isImportantWorkTreeOptionValid"
+              :error-message="importantWorkTreeOptionErrorMsg"
+            >
+              <template v-slot:before>
+                
+              </template>
+            </q-input>
+          </q-item-section>
+        </q-item>
+        <q-item style="height: 70px;">
+          <q-item-section>
             <q-item-label>最大递归扫描深度</q-item-label>
             <q-item-label caption>默认 2</q-item-label>
           </q-item-section>
@@ -508,7 +569,10 @@ export default {
       workListModeOptions: [
         { label: '瀑布流', value: WorkListMode.WATERFALL },
         { label: '分页', value: WorkListMode.PAGINATION },
-      ]
+      ],
+
+      isImportantWorkTreeOptionValid: true,
+      importantWorkTreeOptionErrorMsg: "",
     }
   },
 
@@ -519,6 +583,10 @@ export default {
 
     workListModeTemp(newValue) {
       this.$store.commit('AudioPlayer/SET_WORK_LIST_MODE', newValue);
+    },
+    
+    'config.importantWorkTreeOption'() {
+      this.isImportantWorkTreeOptionValid = this.checkImportantWorkTreeOptionValid();
     }
   },
 
@@ -615,6 +683,39 @@ export default {
             console.error(err)
           })
       })
+    },
+
+    // 检查重要文件夹配置是否正确
+    checkImportantWorkTreeOptionValid() {
+      const option = this.config.importantWorkTreeOption;
+      if (option == 'off') {
+        // option is off, just return empty
+        this.importantWorkTreeOptionErrorMsg = "";
+        return true;
+      }
+
+      const arr = option.split(':', 2);
+      if (arr.length != 2) {
+        this.importantWorkTreeOptionErrorMsg = "重要文件夹配置项无效，配置不全";
+        return false;
+      }
+
+      const mode = arr[0]; // time or count
+      if (!['time', 'count'].includes(mode)) {
+        this.importantWorkTreeOptionErrorMsg = "重要文件夹配置项模式异常，请以 time: 或者 count: 开头"
+        return false;
+      }
+
+      try {
+        RegExp(arr[1], 'i'); // 忽略大小写
+      } catch(e) {
+        console.error(option, e);
+        this.importantWorkTreeOptionErrorMsg = "重要文件夹配置正则匹配创建失败，请在冒号后面输入正确的正则表达式";
+        return false;
+      }
+
+      this.importantWorkTreeOptionErrorMsg = "";
+      return true;
     }
   },
 
