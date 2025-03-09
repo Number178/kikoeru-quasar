@@ -281,6 +281,15 @@ export default {
       // console.log('playing')
       this.updateLyric()
       this.PLAY()
+
+      const memoSource = this.source; // 记住转码的source，到达时间前，如果source发生变化，则取消转码音轨，延后到下一次
+      setTimeout(() => {
+        if (this.source === memoSource) {
+          this.checkNextPlayingFileShouldUseTranscodingAndPreTranscode();
+        } else {
+          console.log('source changed, cancel this pre transcoding request');
+        }
+      }, 30 * 1000);
     },
     /**
      * 当播放器缓冲区空，被迫暂停加载时会触发本事件
@@ -525,6 +534,24 @@ export default {
     checkCurrentPlayingFileShouldUseTranscoding() {
       return this.transcodeOption !== TranscodeOption.OFF // 转码开关开启
           && this.transcodeFromTypes.includes(extnameWithoutDot(this.currentPlayingFile.title).toLowerCase()); // 文件类型符合要求
+    },
+
+    async checkNextPlayingFileShouldUseTranscodingAndPreTranscode() {
+      if (this.transcodeOption === TranscodeOption.OFF) {
+        return;
+      }
+
+      const nextPlayingFile = this.queue[this.queueIndex + 1];
+      if (!nextPlayingFile) {
+        return;
+      }
+
+      if (this.transcodeFromTypes.includes(extnameWithoutDot(nextPlayingFile.title).toLowerCase())) { // 文件类型符合要求
+        // 可以预转码下一首
+        console.log('pre transcode next file:', nextPlayingFile.title);
+        const result = await ServerApi.askForTranscoding(nextPlayingFile.hash, this.transcodeBitRate);
+        console.log('pre transcode request: ', result);
+      }
     }
   },
 
