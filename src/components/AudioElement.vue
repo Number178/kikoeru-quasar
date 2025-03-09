@@ -43,7 +43,7 @@
 import Lyric from '../lyric.js'
 import { mapState, mapGetters, mapMutations } from 'vuex'
 import NotifyMixin from '../mixins/Notification.js'
-import { formatSeconds, basenameWithoutExt, audioLyricNameMatch, ServerApi, AILyricTaskStatus } from '../utils'
+import { formatSeconds, basenameWithoutExt, audioLyricNameMatch, ServerApi, AILyricTaskStatus, TranscodeOption, extnameWithoutDot } from '../utils'
 import { debounce } from 'quasar';
 
 function convert_srt_vtt_to_lrc(text) {
@@ -139,8 +139,13 @@ export default {
     source () {
       // 从 LocalStorage 中读取 token
       const token = this.$q.localStorage.getItem('jwt-token') || ''
-      // New API
-      if (this.currentPlayingFile.mediaStreamUrl) {
+      if (this.currentPlayingFile.hash && this.checkCurrentPlayingFileShouldUseTranscoding()) {
+        // 开启转码
+        const bitRate = this.transcodeBitRate;
+        return `/api/media/transcode/${this.currentPlayingFile.hash}?token=${token}&bitRate=${bitRate}`
+      }
+      else if (this.currentPlayingFile.mediaStreamUrl) {
+        // New API
         return `${this.currentPlayingFile.mediaStreamUrl}?token=${token}`
       } else if (this.currentPlayingFile.hash) {
         // Fallback to be compatible with old backend
@@ -175,11 +180,14 @@ export default {
       'enablePIPLyrics',
       'lyricLines',
       'hasLyric',
+      'transcodeOption', // 是否转码、转码质量
+      'transcodeFromTypes' // 转码文件类型过滤，例如 'wav,flac' 之一的文件才允许转码
     ]),
 
     ...mapGetters('AudioPlayer', [
       'currentPlayingFile',
       'resumeHistroyDone',
+      'transcodeBitRate',
     ]),
 
     displayCurrentTime() {
@@ -204,6 +212,7 @@ export default {
         this.player.media.load();
         this.loadLrcFile();
         this.updateMediaSessionMetadata();
+        this.SET_PLAYING_TRANSCODE(this.checkCurrentPlayingFileShouldUseTranscoding());
       }
     },
 
@@ -300,6 +309,7 @@ export default {
       'RESUME_HISTROY_SECONDS_DONE',
       'SET_HAS_LYRIC',
       'SET_NEW_CURRENT_TIME',
+      'SET_PLAYING_TRANSCODE',
     ]),
 
     onCanplay () {
@@ -511,6 +521,11 @@ export default {
         }, 100);
       }
      },
+
+    checkCurrentPlayingFileShouldUseTranscoding() {
+      return this.transcodeOption !== TranscodeOption.OFF // 转码开关开启
+          && this.transcodeFromTypes.includes(extnameWithoutDot(this.currentPlayingFile.title).toLowerCase()); // 文件类型符合要求
+    }
   },
 
   mounted () {

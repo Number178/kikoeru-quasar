@@ -74,11 +74,15 @@ export function basenameWithoutExt(string) {
   return extIdx >= 0 ? string.substr(0, extIdx) : string;
 }
 
-export function extname(string) {
-  const extIdx = string.lastIndexOf('.');
-  return extIdx >= 0 ? string.substr(extIdx) : "";
+export function extname(str) {
+  const extIdx = str.lastIndexOf('.');
+  return extIdx >= 0 ? str.substr(extIdx) : "";
 }
 
+export function extnameWithoutDot(str) {
+  const extIdx = str.lastIndexOf('.');
+  return extIdx >= 0 ? str.substr(extIdx + 1) : "";
+}
 
 export const AILyricTaskStatus = {
   NONE: 0, // 非法状态
@@ -229,7 +233,21 @@ export const ServerApi = {
   async recoverEditImg(workId, coverType="main") {
     const response = await axios.post(`/api/edit/recover/img/${workId}`, {type: coverType});
     return response.data;
+  },
+
+  // 通知服务器转码音频文件
+  // hash 就是track中的hash信息，包含workId和trackIndex，类似 '11020243/2'
+  async askForTranscoding(hash, bitRate) {
+    const response = await axios.post(`/api/media/pre-transcode/${hash}?bitRate=${bitRate}`);
+    return response.data;
+  },
+
+  // 获取转码进度
+  async getTranscodingStatus(hash, bitRate) {
+    const response = await axios.get(`/api/media/pre-transcode/${hash}?bitRate=${bitRate}`);
+    return response.data;
   }
+
 }
 
 // 将 Base64 转换为 Blob
@@ -367,7 +385,20 @@ export const AdvanceSearchCondType = {
 export const WorkListMode = {
   PAGINATION: 'pagination',
   WATERFALL: 'waterfall',
-}
+};
+
+export const TranscodeOption = {
+  OFF: 'off',
+  AAC_128: 'aac 128',
+  AAC_320: 'aac 320',
+};
+
+export const InitTranscodeFromTypesDict = {
+  wav: false,
+  flac: false,
+  avi: false,
+  mp4: false,
+};
 
 // 以 : 分隔的标准时间字符串，例如：1:23:56、45:56、00:23
 export function formatSeconds(seconds, showMillis = false) {

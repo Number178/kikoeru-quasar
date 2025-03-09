@@ -8,6 +8,35 @@
       <q-list>
         <q-item style="height: 70px;">
           <q-item-section>
+            <q-item-label>音频转码设置</q-item-label>
+            <q-item-label>是否开启转码，以及转码的质量</q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <q-btn-toggle v-model="transcodeOptionTemp" no-caps rounded unelevated toggle-color="primary"
+              text-color="primary" :options="transcodeOptionOptions" />
+          </q-item-section>
+        </q-item>
+
+        <q-item style="height: 70px;">
+          <q-item-section>
+            <q-item-label>音频文件扩展名过滤</q-item-label>
+            <q-item-label>只有这些扩展名的文件才会开启转码（忽略大小写），都不选的话，相当于关闭转码</q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <div class="q-gutter-sm">
+              <q-checkbox dense v-model="transcodeFromTypesDict.wav" label="wav" color="teal" />
+              <q-checkbox dense v-model="transcodeFromTypesDict.flac" label="flac" color="orange" />
+              <q-checkbox dense v-model="transcodeFromTypesDict.avi" label="avi" color="cyan" />
+              <q-checkbox dense v-model="transcodeFromTypesDict.mp4" label="mp4" color="pink" />
+            </div>
+          </q-item-section>
+        </q-item>
+
+
+        <q-item style="height: 70px;">
+          <q-item-section>
             <q-item-label>强制标签名反和谐</q-item-label>
             <q-item-label>将目前数据库内存储dlsite标签名，反和谐，恢复原始名称</q-item-label>
           </q-item-section>
@@ -548,7 +577,7 @@
 </template>
 
 <script>
-import { WorkListMode } from 'src/utils.js';
+import { WorkListMode, TranscodeOption, InitTranscodeFromTypesDict, deepCopy } from 'src/utils.js';
 import NotifyMixin from '../../mixins/Notification.js'
 import { mapState } from 'vuex'
 
@@ -564,12 +593,21 @@ export default {
       rewindSeekTime: '5',
       forwardSeekTime: '30',
       darkModeTemp: 'auto',
-      workListModeTemp: WorkListMode.WATERFALL,
 
+      workListModeTemp: WorkListMode.WATERFALL,
       workListModeOptions: [
         { label: '瀑布流', value: WorkListMode.WATERFALL },
         { label: '分页', value: WorkListMode.PAGINATION },
       ],
+
+      transcodeOptionTemp: TranscodeOption.OFF,
+      transcodeOptionOptions: [
+        { label: '禁用转码', value: TranscodeOption.OFF },
+        { label: '转码AAC(128k) 体积小，音质较低', value: TranscodeOption.AAC_128 },
+        { label: '转码AAC(320k) 体积较大，音质高', value: TranscodeOption.AAC_320 },
+      ],
+
+      transcodeFromTypesDict: deepCopy(InitTranscodeFromTypesDict),
 
       isImportantWorkTreeOptionValid: true,
       importantWorkTreeOptionErrorMsg: "",
@@ -583,6 +621,17 @@ export default {
 
     workListModeTemp(newValue) {
       this.$store.commit('AudioPlayer/SET_WORK_LIST_MODE', newValue);
+    },
+
+    transcodeOptionTemp(newValue) {
+      this.$store.commit('AudioPlayer/SET_TRANSCODE_OPTION', newValue);
+    },
+
+    transcodeFromTypesDict: {
+      handler(newValue, oldValue) {
+        this.$store.commit('AudioPlayer/SET_TRANSCODE_FROM_TYPES', this.transcodeFromTypesTemp);
+      },
+      deep: true,
     },
     
     'config.importantWorkTreeOption'() {
@@ -599,7 +648,14 @@ export default {
       'workListMode',
       'enableShowRecent',
       'oldSleepTimerUIStyle',
+      'transcodeOption',
+      'transcodeFromTypes',
     ]),
+
+    transcodeFromTypesTemp() {
+      // 过滤处理为true的key，然后组装成类似wav,flac的形式
+      return Object.keys(this.transcodeFromTypesDict).filter((extWithoutDot) => this.transcodeFromTypesDict[extWithoutDot]).join(',');
+    }
   },
 
   methods: {
@@ -722,6 +778,19 @@ export default {
   mounted() {
     this.darkModeTemp = this.darkMode;
     this.workListModeTemp = this.workListMode;
+    this.transcodeOptionTemp = this.transcodeOption;
+    
+    // 把本地存储的 'wav,flac,avi'形式的字符串，
+    // 设置到对应 transcodeFromTypes.wav = true/false 
+    // 默认为false，存在的话就设置true
+
+    const initTranscodeFromTypesDict = deepCopy(InitTranscodeFromTypesDict);
+    this.transcodeFromTypes.split(',').forEach((extWithoutDot) => {
+      if (initTranscodeFromTypesDict[extWithoutDot] !== undefined) {
+        initTranscodeFromTypesDict[extWithoutDot] = true;
+      }
+    });
+    this.transcodeFromTypesDict = initTranscodeFromTypesDict;
   },
 
   created () {

@@ -271,6 +271,20 @@
           <div class="col-auto relative-position">{{ formatSeconds(currentTime) }}</div>
           <AudioElement class="col" />
           <div class="col-auto relative-position">{{ formatSeconds(duration) }}</div>
+
+          <div
+            class="text-caption"
+            style="
+              position: absolute;
+              left: 50%;
+              transform: translate(-50%, 70%);
+            "
+          >
+            <TranscodingStatus
+              v-if="playingTranscode"
+              :trackHash="currentPlayingFile.hash"
+            />
+          </div>
         </div>
 
         <!-- Place holder for iOS -->
@@ -405,6 +419,7 @@ import draggable from 'vuedraggable'
 import AudioElement from 'components/AudioElement'
 import Scrollable from 'components/Scrollable'
 import AudioEqualizer from 'components/AudioEqualizer'
+import TranscodingStatus from './TranscodingStatus.vue'
 import { mapState, mapGetters, mapMutations } from 'vuex'
 import { formatSeconds } from '../utils'
 import { LocalStorage, debounce } from 'quasar'
@@ -419,6 +434,7 @@ export default {
     Scrollable,
     AudioEqualizer,
     LyricSelection,
+    TranscodingStatus,
   },
 
   data () {
@@ -648,6 +664,7 @@ export default {
 
     ...mapState('AudioPlayer', [
       'playing',
+      'playingTranscode',
       'hide',
       'currentTime',
       'duration',
@@ -667,6 +684,7 @@ export default {
       'hasLyric',
       'lyricOffsetSeconds',
       'lyricLines',
+      'transcodeOption',
     ]),
     
     ...mapGetters('AudioPlayer', [

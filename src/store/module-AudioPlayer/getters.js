@@ -1,3 +1,5 @@
+import { TranscodeOption } from "src/utils";
+
 const getters = {
   currentPlayingFile: (state) => {
     return state.queue[state.queueIndex] || {
@@ -20,6 +22,14 @@ const getters = {
   isQueueEmpty: (state) => {
     return state.queue.length == 0
   },
+
+  transcodeBitRate(state) {
+    return {
+      [TranscodeOption.AAC_128]: 128,
+      [TranscodeOption.AAC_320]: 320,
+      [TranscodeOption.OFF]: 0,
+    }[state.transcodeOption];
+  }
 }
 
 export default getters

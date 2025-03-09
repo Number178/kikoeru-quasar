@@ -12,6 +12,8 @@ export const DARK_MODE_KEY = 'dark_mode_key'
 export const WORK_LIST_MODE_KEY = 'work_list_mode_key'
 export const ENABLE_SHOW_RECENT_KEY = 'enable_show_recent_key'
 export const OLD_SLEEP_TIMER_UI_STYLE_KEY = 'old_sleep_timer_ui_style_key'
+export const TRANSCODE_OPTION_KEY = 'transcode_option_key' // off, acc 128, aac 320，是否转码，转码质量
+export const TRANSCODE_FROM_TYPES_KEY = 'transcode_from_types_key' // 只对这些文件类型进行转码，如果为空，也表示不对任何文件进行转码
 
 function getLocalDarkMode() {
   let localDarkMode = LocalStorage.has(DARK_MODE_KEY)
@@ -39,6 +41,7 @@ export default function () {
   return {
     hide: false,
     playing: false, // 播放状态 (true/false)
+    playingTranscode: false, // 当前正在播放的音频是否为转码音频
     currentTime: 0, // 单位: 秒
     newCurrentTime: -1, // 单位：秒，<0 的负数表示当前无需更改媒体的currentTime，>=0 表示需要更改媒体的currentTime
     duration: 0,
@@ -101,5 +104,11 @@ export default function () {
 
     // 是否开启作品列表页的分页展示，原本默认无限瀑布流
     workListMode: getLocalWorkListMode(),
+
+    // 是否使用转码音频，以及转码质量
+    transcodeOption: LocalStorage.has(TRANSCODE_OPTION_KEY) ? LocalStorage.getItem(TRANSCODE_OPTION_KEY) : "off",
+
+    // 仅对哪些文件类型开启转码
+    transcodeFromTypes: LocalStorage.has(TRANSCODE_FROM_TYPES_KEY) ? LocalStorage.getItem(TRANSCODE_FROM_TYPES_KEY) : "flac,wav",
   }
 }
