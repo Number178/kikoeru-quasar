@@ -316,8 +316,10 @@
         <!-- HTML5 volume in iOS is read-only -->
         <div class="row items-center q-mx-lg" style="height: 50px" v-if="!$q.platform.is.ios">
           <q-icon name="volume_down" size="sm" class="col-auto" />
-          <q-slider v-model="volume" :min="0" :max="1" :step="0.01" class="col q-mx-md"/>
+          <q-slider v-model="volume" :min="0" :max="1" :step="0.01" class="col q-mx-md" :disable="proxyGain > 1.00"/>
           <q-icon name="volume_up" size="sm" class="col-auto" />
+          <!-- 音量增强控件 -->
+          <q-slider v-if="enableVisualizer && volume >= 1.0" class="q-mx-sm" v-model="proxyGain" :min="1.00" :max="1.5" :step="0.01" label style="max-width: 20%;" />
         </div>
       </q-card>
     </div>
@@ -461,6 +463,8 @@ export default {
 
       // 标记出iOS 17.3 以上的safari后台播放问题
       isBuggyIOS: false,
+
+      proxyGain: 1.0,
     }
   },
 
@@ -559,6 +563,12 @@ export default {
     },
     lyricSyncDialog() {
       this.fixState = 'ready';
+    },
+    proxyGain(val) {
+      if (this.enableVisualizer && this.$store.state.AudioPlayer.audioAnalyser) { // analyzer 可能还没有创建
+        this.$store.state.AudioPlayer.audioAnalyser.gain.gain.value = val;
+        console.log("set audio gain: ", this.$store.state.AudioPlayer.audioAnalyser.gain.gain.value);
+      }
     }
   },
 

@@ -46,10 +46,10 @@ export default {
 
   methods: {
     flipLeftRightChannel(flip) {
-      const {audioSrc, merger, splitter, audioCtx, left, right} = this.audioAnalyser;
+      const {audioSrc, merger, splitter, audioCtx, left, right, gain} = this.audioAnalyser;
       if (flip) {
         // disconnect direct source
-        audioSrc.disconnect(audioCtx.destination);
+        audioSrc.disconnect(gain);
 
         // analyser flip
         splitter.disconnect();
@@ -59,7 +59,7 @@ export default {
         // audio flip and merge
         splitter.connect(merger, 0, 1);
         splitter.connect(merger, 1, 0);
-        merger.connect(audioCtx.destination);
+        merger.connect(gain);
 
       } else {
         // disconnect flipped source
@@ -72,7 +72,7 @@ export default {
         splitter.connect(right, 1);
 
         // normal source
-        audioSrc.connect(audioCtx.destination);
+        audioSrc.connect(gain);
       }
     }
   }

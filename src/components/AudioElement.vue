@@ -569,15 +569,18 @@ export default {
         splitter: null,
         merger: null,
         audioSrc: null,
+        gain: null,
       };
 
       analyser.audioSrc = audioCtx.createMediaElementSource(this.player.media);
       analyser.splitter = audioCtx.createChannelSplitter(2);
       analyser.merger = audioCtx.createChannelMerger(2);
+      analyser.gain = audioCtx.createGain();
       analyser.audioSrc.connect(analyser.splitter);
       analyser.splitter.connect(analyser.left, 0);
       analyser.splitter.connect(analyser.right, 1);
-      analyser.audioSrc.connect(audioCtx.destination)
+      analyser.audioSrc.connect(analyser.gain); // 默认直连
+      analyser.gain.connect(audioCtx.destination);
       this.SET_AUDIO_ANALYSER(analyser)
     }
 
