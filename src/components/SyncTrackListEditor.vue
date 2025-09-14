@@ -69,8 +69,8 @@ export default {
   },
 
   watch: {
-    tracks() {
-      this.internalTracks = deepCopy(this.tracks);
+    tracks(v) {
+      this.setupNewTracks(v);
     }
   },
 
@@ -168,14 +168,18 @@ export default {
         delete track.selection;
       });
       return ret;
+    },
+
+    setupNewTracks(tracks) {
+      const newTracks = deepCopy(tracks);
+      this.assignTrackSelectionStatus(newTracks);
+      this.selectedSize = this.refreshTracks(newTracks);
+      this.internalTracks = newTracks;
     }
   },
 
   mounted() {
-    const newTracks = deepCopy(this.tracks);
-    this.assignTrackSelectionStatus(newTracks);
-    this.selectedSize = this.refreshTracks(newTracks);
-    this.internalTracks = newTracks;
+    this.setupNewTracks(this.tracks);
   }
 }
 </script>
