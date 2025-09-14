@@ -246,8 +246,69 @@ export const ServerApi = {
   async getTranscodingStatus(hash, bitRate) {
     const response = await axios.get(`/api/media/pre-transcode/${hash}?bitRate=${bitRate}`);
     return response.data;
-  }
+  },
 
+  // 同步作品请求，获取track信息
+  // host: 目标服务器，例如: http://192.168.1.10
+  // metaApi: 目标服务器请求meta，例如："/api/meta/{code_for_the_work}"
+  // trackApi: 目标服务器请求track，例如："/api/meta/{code_for_the_work}"
+  // filter: 搜索参数
+  async getSyncInfo(host, metaApi, trackApi, filter) {
+    const response = await axios.get("/api/syncer", {
+      params: {
+        host,
+        metaApi,
+        trackApi,
+        filter,
+      }
+    }); 
+
+    return response.data.tracks;
+  },
+
+  // 发起同步作品请求
+  // host: 目标服务器地址
+  // code：番号标记
+  // rootFolderName：存储到本地服务器的作品库名字
+  // overwrite: 是否覆盖，存储目录名字为 {rootFolder}/{code} 形式，如果文件夹已存在，则需要overwrite为true时，才会删除原文件夹后重新写入
+  // treeTracks: 需要下载音轨树，treeTracks中存在的作品都需要下载
+  async newSyncTask(host, code, rootFolderName, overwrite, treeTracks) {
+    const response = await axios.post("/api/syncer", {
+      host,
+      code,
+      rootFolderName,
+      overwrite,
+      treeTracks,
+    }); 
+    return response.data.id;
+  },
+
+  // 获取所有同步任务状态
+  async getSyncTaskListStatus() {
+    const response = await axios.get("/api/syncer/task");
+    return response.data.info;
+  },
+
+  async deleteSyncTask(id) {
+    const response = await axios.delete(`/api/syncer/task?id=${id}`);
+    return response.data.success;
+  },
+
+  async stopSyncTask(id) {
+    const response = await axios.post(`/api/syncer/task/stop?id=${id}`);
+    return response.data.success;
+  },
+
+  async restartSyncTask(id) {
+    const response = await axios.post(`/api/syncer/task/restart?id=${id}`);
+    return response.data.success;
+  },
+
+  // 获取服务器配置，config对象
+  async getServerConfig() {
+    const response = await axios.get('/api/config/admin');
+    return response.data.config;
+  }
 }
 
 // 将 Base64 转换为 Blob
@@ -454,4 +515,71 @@ export function getImportantPathArr(tree) {
   if (a.length <= 0) return [];
   const subTree = a[0];
   return [subTree.title, ...getImportantPathArr(subTree.children)];
+}
+
+/**
+ * 将字节数转换为易读的格式 (KB, MB, GB, TB, PB)
+ * @param {number} bytes - 字节数
+ * @param {number} decimals - 小数点后位数，默认2位
+ * @returns {string} 格式化后的字符串
+ */
+export function formatBytes(bytes, decimals = 0) {
+  if (bytes === 0) return '0 Bytes';
+  
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+  
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(decimals)) + ' ' + sizes[i];
+}
+
+// 获取文件扩展名，"path/file.txt" => ".txt"
+export function getExtension(filePath) {
+  if (!filePath || typeof filePath !== 'string') {
+    return '';
+  }
+  
+  // 查找最后一个点号的位置
+  const lastDotIndex = filePath.lastIndexOf('.');
+  
+  // 如果没有点号，或者点号在路径末尾，或者点号在开头（隐藏文件）
+  if (lastDotIndex === -1 || 
+      lastDotIndex === filePath.length - 1 || 
+      lastDotIndex === 0) {
+    return '';
+  }
+  
+  // 检查点号后面是否有路径分隔符（说明不是扩展名）
+  if (filePath.indexOf('/', lastDotIndex) !== -1 || 
+      filePath.indexOf('\\', lastDotIndex) !== -1) {
+    return '';
+  }
+  
+  return filePath.slice(lastDotIndex);
+}
+
+// 获取文件扩展名，"path/file.txt" => "txt"
+export function getExtensionWithoutDot(filePath) {
+  if (!filePath || typeof filePath !== 'string') {
+    return '';
+  }
+  
+  // 查找最后一个点号的位置
+  const lastDotIndex = filePath.lastIndexOf('.');
+  
+  // 如果没有点号，或者点号在路径末尾，或者点号在开头（隐藏文件）
+  if (lastDotIndex === -1 || 
+      lastDotIndex === filePath.length - 1 || 
+      lastDotIndex === 0) {
+    return '';
+  }
+  
+  // 检查点号后面是否有路径分隔符（说明不是扩展名）
+  if (filePath.indexOf('/', lastDotIndex) !== -1 || 
+      filePath.indexOf('\\', lastDotIndex) !== -1) {
+    return '';
+  }
+  
+  return filePath.slice(lastDotIndex + 1);
 }
