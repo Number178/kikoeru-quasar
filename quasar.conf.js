@@ -99,22 +99,22 @@ module.exports = function (ctx) {
       proxy: {
         // https://webpack.js.org/configuration/dev-server/#devserverproxy
         // proxy all requests starting with /api to http://localhost:8888
-        '/api': 'http://localhost:8888',
+        '/api': 'http://localhost:8889',
         '/socket.io': {
-          target: 'http://localhost:8888',
+          target: 'http://localhost:8889',
           ws: true
         },
-        '/workbox': 'http://localhost:8888',
+        '/workbox': 'http://localhost:8889',
       },
       // proxy: {
       //   // https://webpack.js.org/configuration/dev-server/#devserverproxy
       //   // proxy all requests starting with /api to http://localhost:8888
-      //   '/api': 'http://10.6.10.9:30148',
+      //   '/api': 'http://<internal-host>:30148',
       //   '/socket.io': {
-      //     target: 'http://10.6.10.9:30148',
+      //     target: 'http://<internal-host>:30148',
       //     ws: true
       //   },
-      //   '/workbox': 'http://10.6.10.9:30148',
+      //   '/workbox': 'http://<internal-host>:30148'
       // }
     },
 
