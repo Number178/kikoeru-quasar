@@ -406,6 +406,16 @@
             <q-toggle v-model="config.skipCleanup" dense />
           </q-item-section>
         </q-item>
+        <q-item>
+          <q-item-section>
+            <q-item-label>启用文件监听（需重启服务器）</q-item-label>
+            <q-item-label caption>启用后，监听文件夹变化，自动将新作品加入数据库（实验性功能）</q-item-label>
+          </q-item-section>
+
+          <q-item-section side>
+            <q-toggle v-model="config.enableFileWatcher" dense />
+          </q-item-section>
+        </q-item>
       </q-list>
     </q-card>
 
@@ -570,7 +580,9 @@
       </q-list>
     </q-card>
 
-    <div class="q-ma-lg row justify-end">
+    <div class="save-btn-container-placeholder"></div>
+
+    <div class="save-btn-container">
       <q-btn :loading="loading" label="保存" type="submit" color="primary" />
     </div>
   </q-form>
@@ -799,3 +811,26 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.save-btn-container {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  padding-bottom: 40px;
+  padding-right: 80px;
+}
+
+.save-btn-container button {
+  /* max-width: 400px;
+  max-height: 100px; */
+  width: 100px;
+  height: 70px;
+}
+
+.save-btn-container-placeholder {
+  height: 100px;
+}
+
+
+</style>
