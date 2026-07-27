@@ -196,9 +196,94 @@
         </q-list>
       </q-btn-dropdown>
 
+      <!-- 删除作品按钮 -->
+      <q-btn dense @click="openDeleteDialog" color="negative q-mt-sm shadow-4 q-mx-xs q-px-sm" label="删除作品" />
+
       <WriteReview v-if="showReviewDialog" @closed="processReview" :workid="metadata.id" :metadata="metadata"></WriteReview>
       <q-dialog v-model="showEditMetaDialog">
         <EditMeta :workid="metadata.id" :metadata="metadata"></EditMeta>
+      </q-dialog>
+
+      <!-- 删除作品对话框 -->
+      <q-dialog v-model="showDeleteDialog">
+        <q-card style="min-width: 400px; max-width: 500px">
+          <q-card-section class="row items-center q-pb-none">
+            <div class="text-h6 text-negative">删除作品</div>
+            <q-space />
+            <q-btn icon="close" flat round dense v-close-popup />
+          </q-card-section>
+
+          <q-card-section class="text-subtitle1">
+            确认要删除作品 "<strong>{{metadata.title}}</strong>" 吗？此操作不可撤销。
+          </q-card-section>
+
+          <q-tabs
+            v-model="deleteTab"
+            dense
+            class="text-grey"
+            active-color="negative"
+            indicator-color="negative"
+            align="justify"
+            narrow-indicator
+          >
+            <q-tab name="keepFiles" label="保留本地文件" />
+            <q-tab name="deleteFiles" label="删除本地文件" />
+          </q-tabs>
+
+          <q-separator />
+
+          <q-tab-panels v-model="deleteTab" animated>
+            <!-- 保留本地文件面板 -->
+            <q-tab-panel name="keepFiles">
+              <div class="text-body2 q-mb-sm">
+                删除数据库记录，但保留本地文件不删除。文件位置信息如下：
+              </div>
+
+              <div v-if="fileInfoLoading" class="text-center q-py-md">
+                <q-spinner-dots size="30px" color="primary" />
+                <div class="text-grey q-mt-sm">正在加载文件信息...</div>
+              </div>
+
+              <div v-else-if="fileInfo" class="bg-grey-2 q-pa-sm rounded-borders">
+                <div class="row q-mb-xs">
+                  <div class="col-3 text-grey">RootFolder:</div>
+                  <div class="col-9 text-weight-medium">{{ fileInfo.rootFolder ? fileInfo.rootFolder.name : '未知' }}</div>
+                </div>
+                <div class="row q-mb-xs">
+                  <div class="col-3 text-grey">绝对路径:</div>
+                  <div class="col-9 text-weight-medium" style="word-break: break-all">{{ fileInfo.rootFolder ? fileInfo.rootFolder.path : '未知' }}</div>
+                </div>
+                <div class="row q-mb-xs">
+                  <div class="col-3 text-grey">相对路径:</div>
+                  <div class="col-9 text-weight-medium" style="word-break: break-all">{{ fileInfo.dir }}</div>
+                </div>
+                <div v-if="fileInfo.fullPath" class="row">
+                  <div class="col-3 text-grey">完整路径:</div>
+                  <div class="col-9 text-weight-medium" style="word-break: break-all">{{ fileInfo.fullPath }}</div>
+                </div>
+              </div>
+              <div v-else class="text-center text-grey q-py-md">
+                加载文件信息失败
+              </div>
+            </q-tab-panel>
+
+            <!-- 删除本地文件面板 -->
+            <q-tab-panel name="deleteFiles">
+              <div class="text-body2 text-negative q-mb-sm">
+                <q-icon name="warning" size="md" />
+                将同时删除数据库记录和本地音声文件夹。此操作不可撤销！
+              </div>
+              <div class="bg-red-1 q-pa-sm rounded-borders">
+                删除后将无法恢复作品数据，如需重新入库需要再次执行扫描操作。
+              </div>
+            </q-tab-panel>
+          </q-tab-panels>
+
+          <q-card-actions align="right">
+            <q-btn flat label="取消" color="grey" v-close-popup />
+            <q-btn flat :label="deleteTab === 'deleteFiles' ? '确认删除（含本地文件）' : '确认删除（保留文件）'" color="negative" @click="confirmDeleteWork" />
+          </q-card-actions>
+        </q-card>
       </q-dialog>
     </div>
   </div>
@@ -237,7 +322,11 @@ export default {
       progress: '',
       showReviewDialog: false,
       showEditMetaDialog: false, // 显示元信息编辑面板
-      showTags: true
+      showTags: true,
+      showDeleteDialog: false,
+      deleteTab: 'keepFiles',
+      fileInfo: null,
+      fileInfoLoading: false,
     }
   },
 
@@ -435,7 +524,51 @@ export default {
           this.fixGBKShiftJISEncodingBug(true);
         }
       })
-    }
+    },
+
+    // 打开删除对话框，加载文件信息
+    openDeleteDialog() {
+      this.showDeleteDialog = true;
+      this.deleteTab = 'keepFiles';
+      this.fileInfo = null;
+      this.fileInfoLoading = true;
+      this.fetchFileInfo();
+    },
+
+    // 获取作品文件位置信息
+    async fetchFileInfo() {
+      this.fileInfoLoading = true;
+      try {
+        const response = await this.$axios.get(`/api/work/${this.metadata.id}/fileinfo`);
+        this.fileInfo = response.data;
+      } catch (err) {
+        console.error('获取文件信息失败:', err);
+        this.fileInfo = null;
+      } finally {
+        this.fileInfoLoading = false;
+      }
+    },
+
+    // 确认删除作品
+    async confirmDeleteWork() {
+      const deleteFiles = this.deleteTab === 'deleteFiles';
+      try {
+        const response = await this.$axios.delete(`/api/work/${this.metadata.id}`, {
+          params: { deleteFiles }
+        });
+        this.showDeleteDialog = false;
+        this.showSuccNotif(response.data.message || '删除成功');
+        // 返回作品列表页
+        this.$router.push('/works');
+      } catch (err) {
+        console.error('删除作品失败:', err);
+        if (err.response && err.response.data && err.response.data.error) {
+          this.showErrNotif(err.response.data.error);
+        } else {
+          this.showErrNotif(err.message || '删除失败');
+        }
+      }
+    },
   }
 }
 </script>
