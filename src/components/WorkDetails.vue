@@ -193,11 +193,17 @@
               <q-item-label>修复此作品下的GBK乱码问题</q-item-label>
             </q-item-section>
           </q-item>
+
+          <q-item clickable v-close-popup @click="openDeleteDialog">
+            <q-item-section avatar>
+              <q-avatar icon="delete" text-color="negative"/>
+            </q-item-section>
+            <q-item-section>
+              <q-item-label>删除作品</q-item-label>
+            </q-item-section>
+          </q-item>
         </q-list>
       </q-btn-dropdown>
-
-      <!-- 删除作品按钮 -->
-      <q-btn dense @click="openDeleteDialog" color="negative q-mt-sm shadow-4 q-mx-xs q-px-sm" label="删除作品" />
 
       <WriteReview v-if="showReviewDialog" @closed="processReview" :workid="metadata.id" :metadata="metadata"></WriteReview>
       <q-dialog v-model="showEditMetaDialog">
