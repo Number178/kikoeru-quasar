@@ -197,6 +197,18 @@
               <q-radio dense v-model="config.tagLanguage" val="zh-cn" label="简" />
               <q-radio dense v-model="config.tagLanguage" val="zh-tw" label="繁" />
               <q-radio dense v-model="config.tagLanguage" val="ja-jp" label="日" />
+              <q-radio dense v-model="config.tagLanguage" val="en-us" label="Eng" />
+              <q-btn
+                dense
+                color="primary"
+                label="刷新标签名称"
+                :loading="refreshTagsLoading"
+                @click="refreshTagNames"
+              >
+                <q-tooltip>
+                  按照标签语言，强制刷新数据库内标签名为选定的语言（先保存），用于修复此前的标签语言名称异常问题
+                </q-tooltip>
+              </q-btn>
             </div>
           </q-item-section>
         </q-item>
@@ -602,6 +614,7 @@ export default {
     return {
       config: {},
       loading: false,
+      refreshTagsLoading: false,
       rewindSeekTime: '5',
       forwardSeekTime: '30',
       darkModeTemp: 'auto',
@@ -751,6 +764,21 @@ export default {
             console.error(err)
           })
       })
+    },
+
+    refreshTagNames() {
+      this.refreshTagsLoading = true
+      this.$axios.post('/api/config/admin/refresh-tags')
+        .then((response) => {
+          this.$q.notify(response.data.message)
+        })
+        .catch((err) => {
+          this.$q.notify("刷新失败", err.message)
+          console.error(err)
+        })
+        .finally(() => {
+          this.refreshTagsLoading = false
+        })
     },
 
     // 检查重要文件夹配置是否正确
