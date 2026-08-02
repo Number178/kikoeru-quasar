@@ -103,6 +103,10 @@ export default {
     },
 
     resumeMetadataPlayHistroy() {
+      // 播放状态数据可能缺失或为空（如历史数据损坏被重置），此时无历史可恢复
+      if (!this.metadata.state || !Array.isArray(this.metadata.state.queue) || this.metadata.state.queue.length === 0) {
+        return;
+      }
       this.$store.commit('AudioPlayer/SET_QUEUE', {
         workId: this.metadata.id,
         queue: this.metadata.state.queue,
