@@ -185,6 +185,12 @@
             </q-item-section>
           </q-item>
 
+          <q-item clickable v-close-popup @click="fetchCover">
+            <q-item-section>
+              <q-item-label>抓取封面</q-item-label>
+            </q-item-section>
+          </q-item>
+
           <q-item clickable v-close-popup @click="fixGBKShiftJISEncodingBug(false)">
             <q-item-section avatar>
               <q-avatar icon="warning" text-color="negative"/>
@@ -492,6 +498,19 @@ export default {
       } catch(err) {
         console.error(err);
         this.showErrNotif(err.message || err);
+      }
+    },
+
+    async fetchCover() {
+      try {
+        const response = await this.$axios.post(`/api/work/${this.metadata.id}/cover`);
+        this.showSuccNotif(response.data.message || '封面抓取完成');
+        // 重新加载页面以刷新封面（PWA 下封面可能被缓存，强制 reload）
+        this.$router.go(0);
+      } catch (err) {
+        console.error(err);
+        const msg = (err.response && err.response.data && err.response.data.error) || err.message || err;
+        this.showErrNotif(msg);
       }
     },
 

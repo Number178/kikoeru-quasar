@@ -31,13 +31,23 @@
         />
       </div>
 
-      <div class="col-xs-12 col-sm-4 row q-pa-sm">
+      <div class="col-xs-6 col-sm-4 row q-pa-sm">
         <q-btn
           class="col"
           color="secondary"
           label="扫描作品内文件变化"
           :disable="state === 'running' || !(loggedIn || $socket.connected)"
           @click="performWorkFileScan()"
+        />
+      </div>
+
+      <div class="col-xs-6 col-sm-4 row q-pa-sm">
+        <q-btn
+          class="col"
+          color="orange"
+          label="扫描缺失封面"
+          :disable="state === 'running' || !(loggedIn || $socket.connected)"
+          @click="performCoverScan()"
         />
       </div>
     </div>
@@ -241,6 +251,11 @@ export default {
     performWorkFileScan () {
       this.cleanRerun()
       this.$socket.emit('PERFORM_LYRIC_SCAN')
+    },
+
+    performCoverScan () {
+      this.cleanRerun()
+      this.$socket.emit('PERFORM_COVER_SCAN')
     },
 
     performUpdate () {
