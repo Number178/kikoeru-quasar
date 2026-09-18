@@ -3,7 +3,7 @@
     <q-card class="q-ma-md">
       <q-form @submit="onSubmitRootFolder">
         <q-toolbar>
-          <q-toolbar-title>添加新媒体库</q-toolbar-title>
+          <q-toolbar-title>{{ editingIndex >= 0 ? `编辑媒体库：${rootFolder.name || ''}` : '添加新媒体库' }}</q-toolbar-title>
         </q-toolbar>
 
         <div class="q-pa-sm">
@@ -25,7 +25,7 @@
             v-model="rootFolder.name"
             required
             lazy-rules
-            :rules="[val => !config.rootFolders.find(rootFolder => rootFolder.name === val) || '该别名已存在，库别名不能重复']"
+            :rules="[val => !isNameTaken(val) || '该别名已存在，库别名不能重复']"
             label="媒体库别名"
             hint="数据库中以此别名记录作品属于哪个媒体库，请勿随意修改"
           />
@@ -37,7 +37,7 @@
               v-model="rootFolder.path"
               required
               lazy-rules
-              :rules="[val => !config.rootFolders.find(rootFolder => rootFolder.path === val) || '该路径已存在，文件夹路径不能重复']"
+              :rules="[val => !isPathTaken(val) || '该路径已存在，文件夹路径不能重复']"
               label="绝对路径"
               hint="点右侧文件夹图标浏览服务器目录并选择，无需手动输入"
             >
@@ -110,8 +110,14 @@
             </div>
           </template>
 
-          <div class="row justify-end">
-            <q-btn type="submit" color="primary" label="添加" />
+          <!-- 提交时检查目录是否存在；不存在才弹一个告警窗（见 onSubmitRootFolder / confirmSaveWithMissingPath） -->
+          <div v-if="pathChecking" class="text-caption q-mb-sm" :class="mutedTextClass">
+            <q-spinner size="1em" class="q-mr-xs" />正在检查目录是否存在…
+          </div>
+
+          <div class="row justify-end q-gutter-sm">
+            <q-btn v-if="editingIndex >= 0" flat color="grey" label="取消" @click="cancelEdit()" />
+            <q-btn type="submit" color="primary" :label="editingIndex >= 0 ? '保存修改' : '添加'" />
           </div>
         </div>
       </q-form>
@@ -127,7 +133,8 @@
     />
 
     <q-form @submit="onSubmit">
-      <q-card class="q-ma-md" v-show="config.rootFolders.length">
+      <!-- 编辑某个媒体库时不再显示列表，避免误点其它行的编辑/删除 -->
+      <q-card class="q-ma-md" v-show="config.rootFolders.length && editingIndex < 0">
         <q-toolbar>
           <q-toolbar-title>媒体库列表</q-toolbar-title>
         </q-toolbar>
@@ -145,13 +152,19 @@
               </q-item-label>
               <q-item-label caption v-if="isRemote(rootFolder)">
                 {{rootFolder.url}}{{rootFolder.basePath}}
-                <span v-if="rootFolder.rawUrlCacheTtlMs"> ｜ 直链缓存 {{ Math.round(rootFolder.rawUrlCacheTtlMs / 60000) }} 分钟</span>
               </q-item-label>
               <q-item-label caption v-else>{{rootFolder.path}}</q-item-label>
             </q-item-section>
 
-            <q-item-section avatar>
-              <q-btn flat round color="red" icon="delete" @click="removeFromRootFolders(index)" />
+            <q-item-section side>
+              <div class="row no-wrap items-center">
+                <q-btn dense flat round color="primary" icon="edit" @click="editRootFolder(index)">
+                  <q-tooltip>编辑这个媒体库</q-tooltip>
+                </q-btn>
+                <q-btn dense flat round color="red" icon="delete" @click="removeFromRootFolders(index)">
+                  <q-tooltip>删除这个媒体库</q-tooltip>
+                </q-btn>
+              </div>
             </q-item-section>
           </q-item>
         </q-list>
@@ -200,13 +213,22 @@ export default {
       picker: {
         show: false,
         mode: 'local'
-      }
+      },
+      // >= 0 表示正在编辑列表里的这一项；-1 表示新增
+      editingIndex: -1,
+      // 目录存在性检查（新增、编辑都要检查）
+      pathChecking: false,
+      pathWarning: ''
     }
   },
 
   computed: {
     hasRemoteRootFolder () {
       return (this.config.rootFolders || []).some(rf => this.isRemote(rf))
+    },
+
+    mutedTextClass () {
+      return this.$q.dark.isActive ? 'text-grey-5' : 'text-grey-8'
     },
 
     // 传给选择器的 OpenList 连接信息（编辑已有库时密码是脱敏占位符，后端会回填）
@@ -236,6 +258,111 @@ export default {
 
     isRemote (rootFolder) {
       return rootFolder && rootFolder.type === 'openlist'
+    },
+
+    // 别名 / 路径去重：编辑时要排除自己
+    isNameTaken (name) {
+      return this.config.rootFolders.some((rf, index) => rf.name === name && index !== this.editingIndex)
+    },
+
+    isPathTaken (path) {
+      return this.config.rootFolders.some((rf, index) => rf.type !== 'openlist' && rf.path === path && index !== this.editingIndex)
+    },
+
+    // 编辑列表中的某一项：把配置读进表单
+    editRootFolder (index) {
+      const rf = this.config.rootFolders[index]
+      if (!rf) return
+
+      this.editingIndex = index
+      this.pathWarning = ''
+      this.showPassword = false
+      this.rootFolder = {
+        type: this.isRemote(rf) ? 'openlist' : 'local',
+        name: rf.name || '',
+        path: rf.path || '',
+        url: rf.url || '',
+        basePath: rf.basePath || '',
+        username: rf.username || '',
+        // 后端读取时密码已脱敏为占位符，原样提交即可（后端会回填真实密码）
+        password: rf.password || '',
+        rawUrlCacheTtlMinutes: rf.rawUrlCacheTtlMs
+          ? Math.round(rf.rawUrlCacheTtlMs / 60000)
+          : DEFAULT_RAW_URL_TTL_MINUTES
+      }
+    },
+
+    cancelEdit () {
+      this.editingIndex = -1
+      this.pathWarning = ''
+      this.rootFolder = this.emptyRootFolder()
+      this.rootFolder.path = this.config.voiceWorkDefaultPath || ''
+    },
+
+    // 检查当前表单里的目录是否存在（本地=服务器目录，openlist=远程目录）
+    // 检查当前表单里的目录是否存在（只在点「添加 / 保存修改」时调用，避免边填边弹窗）
+    async checkPath () {
+      const rf = this.rootFolder
+      const targetPath = rf.type === 'openlist' ? (rf.basePath || '').trim() : (rf.path || '').trim()
+
+      if (!targetPath) {
+        this.pathWarning = ''
+        return true
+      }
+      if (rf.type === 'openlist' && !rf.url) {
+        this.pathWarning = ''
+        return true
+      }
+
+      this.pathChecking = true
+      try {
+        const response = await this.$axios.post('/api/browse/check', {
+          mode: rf.type,
+          path: targetPath,
+          name: rf.name,
+          url: rf.url,
+          username: rf.username,
+          password: rf.password
+        })
+        if (response.data.ok) {
+          this.pathWarning = ''
+          return true
+        }
+        this.pathWarning = response.data.error || '目录不存在'
+        return false
+      } catch (err) {
+        const status = err.response && err.response.status
+        const serverError = err.response && err.response.data && err.response.data.error
+
+        // 后端没有这个接口（老版本未重启）时不能误报「目录不存在」，也不该拦着保存
+        if (status === 404) {
+          console.warn('[Folders] 后端没有 /api/browse/check 接口（可能是后端未更新/未重启），跳过目录存在性检查')
+          this.pathWarning = ''
+          return true
+        }
+
+        // 其它失败（网络异常、服务端错误）同样不当作「目录不存在」，也不拦保存
+        this.pathWarning = serverError || `检查目录失败：${err.message || err}`
+        return true
+      } finally {
+        this.pathChecking = false
+      }
+    },
+
+    // 目录不存在时的告警弹窗（添加与编辑都只在提交这一步弹，且只弹这一个）
+    confirmSaveWithMissingPath () {
+      return new Promise((resolve) => {
+        this.$q.dialog({
+          title: '目录不存在',
+          message: `${this.pathWarning}\n\n保存后扫描会跳过这个媒体库，仍要保存吗？`,
+          ok: { label: '仍然保存', color: 'primary' },
+          cancel: { label: '取消', flat: true, color: 'grey' },
+          persistent: true
+        })
+          .onOk(() => resolve(true))
+          .onCancel(() => resolve(false))
+          .onDismiss(() => resolve(false))
+      })
     },
 
     openPicker (mode) {
@@ -287,12 +414,13 @@ export default {
         })
     },
 
-    onSubmitRootFolder () {
+    async onSubmitRootFolder () {
       const rf = this.rootFolder
+      let entry
 
       if (rf.type === 'openlist') {
         if (!rf.name || !rf.url || !rf.basePath) return
-        this.config.rootFolders.push({
+        entry = {
           name: rf.name,
           type: 'openlist',
           url: rf.url,
@@ -300,17 +428,33 @@ export default {
           username: rf.username || undefined,
           password: rf.password || undefined,
           rawUrlCacheTtlMs: (Number(rf.rawUrlCacheTtlMinutes) > 0 ? Number(rf.rawUrlCacheTtlMinutes) : DEFAULT_RAW_URL_TTL_MINUTES) * 60000
-        })
+        }
       } else {
         if (!rf.name || !rf.path) return
-        this.config.rootFolders.push({
+        entry = {
           name: rf.name,
           type: 'local',
           path: rf.path
-        })
+        }
       }
 
-      const defaultPath = rf.path
+      // 只在提交时检查一次目录是否存在；不存在则弹一个告警窗
+      const pathOk = await this.checkPath()
+      if (!pathOk) {
+        const proceed = await this.confirmSaveWithMissingPath()
+        if (!proceed) return
+      }
+
+      const defaultPath = rf.type === 'openlist' ? this.config.voiceWorkDefaultPath : rf.path
+
+      if (this.editingIndex >= 0) {
+        this.config.rootFolders.splice(this.editingIndex, 1, entry)
+        this.editingIndex = -1
+      } else {
+        this.config.rootFolders.push(entry)
+      }
+
+      this.pathWarning = ''
       this.rootFolder = this.emptyRootFolder()
       this.rootFolder.path = defaultPath
       this.onSubmit()
