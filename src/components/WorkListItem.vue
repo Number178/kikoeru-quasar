@@ -11,6 +11,9 @@
         <router-link :to="`/work/${metadata.id}`" class="text-secondary">
           {{ metadata.title }}
         </router-link>
+        <q-icon v-if="metadata.remote" name="cloud" color="blue-5" size="1em" class="q-ml-xs">
+          <q-tooltip>远程媒体库（OpenList）中的作品：服务器只读，播放/下载走网盘直链</q-tooltip>
+        </q-icon>
       </q-item-label>
 
       <q-item-label>

@@ -79,6 +79,11 @@
         </span>
         <q-chip size="sm" icon="sell">{{ metadata.dl_count }}</q-chip>
         <q-chip v-if="!metadata.nsfw" class="q-mx-sm" dense style="background: #e6f7d6; color: #56842a">全年龄</q-chip>
+        <!-- 远程媒体库作品标记 -->
+        <q-chip v-if="metadata.remote" class="q-mx-sm" dense icon="cloud" color="blue-5" text-color="white">
+          远程库
+          <q-tooltip>远程媒体库（OpenList）中的作品：服务器只读，播放/下载走网盘直链</q-tooltip>
+        </q-chip>
         <q-chip v-if="metadata.relatedWorks.length > 1" size="sm" icon="translate">多语种</q-chip>
         <q-chip v-if="totalDuration" size="sm" icon="schedule">{{shortHumanReadableSeconds(totalDuration)}}</q-chip>
       </div>

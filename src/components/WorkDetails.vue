@@ -79,6 +79,11 @@
         <span class="q-mx-sm text-weight-medium text-h6 text-red">{{metadata.price}} 日元</span>
         <q-chip size="md" icon="sell">售出数: {{metadata.dl_count}}</q-chip>
         <q-chip v-if="totalDuration" size="md" icon="schedule">总时长: {{humanReadableSeconds(totalDuration)}}</q-chip>
+        <!-- 远程媒体库作品标记 -->
+        <q-chip v-if="metadata.remote" size="md" icon="cloud" color="blue-5" text-color="white">
+          远程库
+          <q-tooltip>远程媒体库（OpenList）中的作品：服务器只读，播放/下载走网盘直链</q-tooltip>
+        </q-chip>
       </div>
 
       <!-- 标签 -->
