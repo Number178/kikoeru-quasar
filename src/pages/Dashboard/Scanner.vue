@@ -1,5 +1,40 @@
 <template>
   <div>
+    <!-- 扫描范围：勾选本次要扫描的媒体库（默认全选），下面的按钮只对勾选的媒体库生效 -->
+    <q-card v-if="config.rootFolders.length > 0" class="q-ma-md">
+      <q-card-section class="q-py-sm">
+        <div class="row items-center">
+          <span class="text-subtitle2 q-mr-sm">扫描范围（媒体库）</span>
+          <q-btn
+            dense
+            flat
+            no-caps
+            color="primary"
+            :label="allRootFoldersSelected ? '全不选' : '全选'"
+            @click="toggleAllRootFolders()"
+          />
+          <q-space />
+          <span class="text-caption" :class="mutedTextClass">
+            {{ selectedRootFolders.length === 0
+              ? '未选择任何媒体库'
+              : (allRootFoldersSelected ? '全部媒体库' : `已选 ${selectedRootFolders.length} / ${config.rootFolders.length} 个`) }}
+          </span>
+        </div>
+
+        <div class="row items-center">
+          <q-checkbox
+            v-for="rf in config.rootFolders"
+            :key="rf.name"
+            dense
+            class="q-mr-md"
+            v-model="selectedRootFolders"
+            :val="rf.name"
+            :label="rf.name + (isRemoteRootFolder(rf) ? '（远程）' : '')"
+          />
+        </div>
+      </q-card-section>
+    </q-card>
+
     <div class="row q-ma-sm">
       <div v-if="state === 'running'" class="col-xs-12 col-sm-12 row q-pa-sm">
         <q-btn
@@ -212,7 +247,9 @@ export default {
       failedTasks: [], // 处理失败的任务
       mainLogs: [],
       results: [],
-      config: { rootFolders: [] }
+      config: { rootFolders: [] },
+      // 本次扫描限定哪些媒体库（空数组 = 不限制，即全部）
+      selectedRootFolders: []
     }
   },
 
@@ -270,6 +307,8 @@ export default {
       this.$axios.get('/api/config/admin')
         .then((response) => {
           this.config = response.data.config
+          // 默认全选：勾选列表里的媒体库都要能在配置里找到，否则视为「不限制/全部」
+          this.selectedRootFolders = this.allRootFolderNames
         })
         .catch(() => {
           // 配置读取失败不应阻塞扫描页
@@ -277,7 +316,9 @@ export default {
     },
 
     performScan () {
-      const remoteCount = this.openlistRootFolderCount
+      const remoteCount = this.selectedOpenlistRootFolderCount
+
+      if (!this.ensureRootFolderSelected()) return
 
       // 每次扫描远程库前都提示（远程扫描慢、消耗网盘配额）
       if (remoteCount > 0) {
@@ -297,28 +338,51 @@ export default {
 
     doPerformScan () {
       this.cleanRerun()
-      this.$socket.emit('PERFORM_SCAN')
+      this.$socket.emit('PERFORM_SCAN', this.scanPayload())
     },
 
     performWorkFileScan () {
+      if (!this.ensureRootFolderSelected()) return
       this.cleanRerun()
-      this.$socket.emit('PERFORM_LYRIC_SCAN')
+      this.$socket.emit('PERFORM_LYRIC_SCAN', this.scanPayload())
     },
 
     performCoverScan () {
+      if (!this.ensureRootFolderSelected()) return
       this.cleanRerun()
-      this.$socket.emit('PERFORM_COVER_SCAN')
+      this.$socket.emit('PERFORM_COVER_SCAN', this.scanPayload())
     },
 
     // 清理失效作品数据：已从全量扫描流程中独立出来，改为手动触发
     performCleanup () {
+      if (!this.ensureRootFolderSelected()) return
       this.cleanRerun()
-      this.$socket.emit('PERFORM_CLEANUP')
+      this.$socket.emit('PERFORM_CLEANUP', this.scanPayload())
     },
 
     performUpdate () {
+      if (!this.ensureRootFolderSelected()) return
       this.cleanRerun()
-      this.$socket.emit('PERFORM_UPDATE')
+      this.$socket.emit('PERFORM_UPDATE', this.scanPayload())
+    },
+
+    isRemoteRootFolder (rf) {
+      return rf && rf.type === 'openlist'
+    },
+
+    // 勾选的媒体库列表：全选时传空数组（= 不限制，能覆盖配置里已不存在的媒体库的残留作品）
+    scanPayload () {
+      return { rootFolders: this.allRootFoldersSelected ? [] : this.selectedRootFolders }
+    },
+
+    ensureRootFolderSelected () {
+      if (this.selectedRootFolders.length > 0) return true
+      this.showWarnNotif('请至少勾选一个媒体库')
+      return false
+    },
+
+    toggleAllRootFolders () {
+      this.selectedRootFolders = this.allRootFoldersSelected ? [] : this.allRootFolderNames
     },
 
     killScanProceess () {
@@ -335,8 +399,22 @@ export default {
   },
 
   computed: {
-    openlistRootFolderCount () {
-      return (this.config.rootFolders || []).filter(rf => rf.type === 'openlist').length
+    allRootFolderNames () {
+      return (this.config.rootFolders || []).map(rf => rf.name)
+    },
+
+    allRootFoldersSelected () {
+      return this.allRootFolderNames.length > 0 && this.selectedRootFolders.length === this.allRootFolderNames.length
+    },
+
+    // 勾选范围内的远程媒体库数量（用于全量扫描前的确认提示）
+    selectedOpenlistRootFolderCount () {
+      const selected = this.allRootFoldersSelected ? this.allRootFolderNames : this.selectedRootFolders
+      return (this.config.rootFolders || []).filter(rf => rf.type === 'openlist' && selected.includes(rf.name)).length
+    },
+
+    mutedTextClass () {
+      return this.$q.dark.isActive ? 'text-grey-5' : 'text-grey-8'
     },
 
     allLogs () {
