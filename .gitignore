@@ -38,3 +38,10 @@ yarn-error.log*
 # Nginx config for dev
 /cert
 /nginx
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/

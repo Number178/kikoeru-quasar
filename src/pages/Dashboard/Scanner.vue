@@ -31,7 +31,7 @@
         />
       </div>
 
-      <div class="col-xs-12 col-sm-4 row q-pa-sm">
+      <div class="col-xs-6 col-sm-4 row q-pa-sm">
         <q-btn
           class="col"
           color="secondary"
@@ -39,6 +39,36 @@
           :disable="state === 'running' || !(loggedIn || $socket.connected)"
           @click="performWorkFileScan()"
         />
+      </div>
+
+      <div class="col-xs-6 col-sm-4 row q-pa-sm">
+        <q-btn
+          class="col"
+          color="orange"
+          label="扫描缺失封面"
+          :disable="state === 'running' || !(loggedIn || $socket.connected)"
+          @click="performCoverScan()"
+        />
+      </div>
+
+      <div class="col-xs-6 col-sm-4 row q-pa-sm">
+        <q-btn
+          class="col"
+          color="deep-orange"
+          label="清理失效作品数据"
+          :disable="state === 'running' || !(loggedIn || $socket.connected)"
+          @click="performCleanup()"
+        />
+      </div>
+
+      <div v-if="openlistRootFolderCount > 0" class="col-xs-12 q-pa-sm">
+        <q-banner dense class="bg-blue-1 text-blue-10">
+          <template v-slot:avatar>
+            <q-icon name="info" />
+          </template>
+          当前配置包含 <strong>{{ openlistRootFolderCount }}</strong> 个远程媒体库（OpenList）。远程库不支持文件监听，新增作品需要手动扫描；
+          扫描远程库可能较慢，并会消耗网盘请求配额。
+        </q-banner>
       </div>
     </div>
 
@@ -183,7 +213,8 @@ export default {
       tasks: [], // 正在处理中的并行任务
       failedTasks: [], // 处理失败的任务
       mainLogs: [],
-      results: []
+      results: [],
+      config: { rootFolders: [] }
     }
   },
 
@@ -224,6 +255,10 @@ export default {
     }
   },
 
+  created () {
+    this.loadConfig()
+  },
+
   methods: {
     cleanRerun() {
       this.tasks = []
@@ -233,7 +268,36 @@ export default {
       this.state = 'running'
     },
 
+    loadConfig () {
+      this.$axios.get('/api/config/admin')
+        .then((response) => {
+          this.config = response.data.config
+        })
+        .catch(() => {
+          // 配置读取失败不应阻塞扫描页
+        })
+    },
+
     performScan () {
+      const remoteCount = this.openlistRootFolderCount
+
+      // 每次扫描远程库前都提示（远程扫描慢、消耗网盘配额）
+      if (remoteCount > 0) {
+        this.$q.dialog({
+          title: '确认扫描',
+          message: `本次扫描包含 ${remoteCount} 个远程媒体库（OpenList）。\n\n远程库扫描通常较慢，会消耗网盘请求配额；对远程作品转码还会从网盘完整下载音频。是否继续？`,
+          cancel: true,
+          persistent: true
+        }).onOk(() => {
+          this.doPerformScan()
+        })
+        return
+      }
+
+      this.doPerformScan()
+    },
+
+    doPerformScan () {
       this.cleanRerun()
       this.$socket.emit('PERFORM_SCAN')
     },
@@ -241,6 +305,17 @@ export default {
     performWorkFileScan () {
       this.cleanRerun()
       this.$socket.emit('PERFORM_LYRIC_SCAN')
+    },
+
+    performCoverScan () {
+      this.cleanRerun()
+      this.$socket.emit('PERFORM_COVER_SCAN')
+    },
+
+    // 清理失效作品数据：已从全量扫描流程中独立出来，改为手动触发
+    performCleanup () {
+      this.cleanRerun()
+      this.$socket.emit('PERFORM_CLEANUP')
     },
 
     performUpdate () {
@@ -262,6 +337,10 @@ export default {
   },
 
   computed: {
+    openlistRootFolderCount () {
+      return (this.config.rootFolders || []).filter(rf => rf.type === 'openlist').length
+    },
+
     allLogs () {
       const resultLogs = this.results.map(res => {
         if (res.result === 'added') {

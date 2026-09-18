@@ -109,11 +109,17 @@ export default {
     // 返回单个作品播放历史的简单信息
     getWorkHistoryInfo(work) {
       const state = work.state;
-      const lastPlayItem = state.queue[state.index]
-      return lastPlayItem.title;
+      if (!state || !Array.isArray(state.queue) || state.queue.length === 0) {
+        return '';
+      }
+      const lastPlayItem = state.queue[state.index] || state.queue[state.queue.length - 1];
+      return lastPlayItem ? lastPlayItem.title : '';
     },
 
     resumeThisHistroy(work) {
+      if (!work.state || !Array.isArray(work.state.queue) || work.state.queue.length === 0) {
+        return;
+      }
       this.$store.commit('AudioPlayer/SET_QUEUE', {
         workId: work.id,
         queue: work.state.queue,

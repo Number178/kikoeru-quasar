@@ -34,7 +34,9 @@
     "vuedraggable": "^2.24.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.58.2",
     "@quasar/app": "^1.9.6",
+    "@types/node": "^25.5.0",
     "eslint": "^7.25.0",
     "eslint-loader": "^4.0.2",
     "eslint-plugin-import": "^2.22.1",

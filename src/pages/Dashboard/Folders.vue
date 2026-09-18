@@ -3,29 +3,96 @@
     <q-card class="q-ma-md">
       <q-form @submit="onSubmitRootFolder">
         <q-toolbar>
-          <q-toolbar-title>添加新文件夹</q-toolbar-title>
+          <q-toolbar-title>添加新媒体库</q-toolbar-title>
         </q-toolbar>
 
         <div class="q-pa-sm">
+          <q-btn-toggle
+            v-model="rootFolder.type"
+            spread
+            no-caps
+            toggle-color="primary"
+            class="q-mb-sm"
+            :options="[
+              { label: '本地文件夹（可读写）', value: 'local' },
+              { label: 'OpenList 远程库（只读）', value: 'openlist' }
+            ]"
+          />
+
           <q-input
             outlined
             dense
             v-model="rootFolder.name"
             required
             lazy-rules
-            :rules="[val => !config.rootFolders.find(rootFolder => rootFolder.name === val) || '该别名已存在，文件夹别名不能重复']"
-            label="文件夹别名"
+            :rules="[val => !config.rootFolders.find(rootFolder => rootFolder.name === val) || '该别名已存在，库别名不能重复']"
+            label="媒体库别名"
+            hint="数据库中以此别名记录作品属于哪个媒体库，请勿随意修改"
           />
 
-          <q-input
-            outlined
-            dense
-            v-model="rootFolder.path"
-            required
-            lazy-rules
-            :rules="[val => !config.rootFolders.find(rootFolder => rootFolder.path === val) || '该路径已存在，文件夹路径不能重复']"
-            label="绝对路径"
-          />
+          <template v-if="rootFolder.type === 'local'">
+            <q-input
+              outlined
+              dense
+              v-model="rootFolder.path"
+              required
+              lazy-rules
+              :rules="[val => !config.rootFolders.find(rootFolder => rootFolder.path === val) || '该路径已存在，文件夹路径不能重复']"
+              label="绝对路径"
+            />
+          </template>
+
+          <template v-else>
+            <q-input
+              outlined
+              dense
+              v-model="rootFolder.url"
+              required
+              label="OpenList 地址"
+              placeholder="http://192.168.1.10:5244"
+            />
+            <q-input
+              outlined
+              dense
+              v-model="rootFolder.basePath"
+              required
+              label="媒体库在 OpenList 中的根路径"
+              placeholder="/baidupan/VoiceWork"
+            />
+            <q-input
+              outlined
+              dense
+              v-model="rootFolder.username"
+              label="用户名"
+            />
+            <q-input
+              outlined
+              dense
+              v-model="rootFolder.password"
+              :type="showPassword ? 'text' : 'password'"
+              label="密码"
+              hint="以明文保存在 config.json 中"
+            >
+              <template v-slot:append>
+                <q-icon
+                  :name="showPassword ? 'visibility_off' : 'visibility'"
+                  class="cursor-pointer"
+                  @click="showPassword = !showPassword"
+                />
+              </template>
+            </q-input>
+            <q-input
+              outlined
+              dense
+              v-model.number="rootFolder.rawUrlCacheTtlMinutes"
+              type="number"
+              label="直链缓存时长（分钟）"
+              hint="默认 60 分钟。越大越省网盘请求配额，越小越不容易遇到直链过期"
+            />
+            <div class="text-caption text-grey q-mb-sm">
+              远程媒体库为只读：不支持文件监听，新增作品必须手动扫描入库；转码会从网盘完整下载音频，消耗服务器带宽。
+            </div>
+          </template>
 
           <div class="row justify-end">
             <q-btn type="submit" color="primary" label="添加" />
@@ -37,18 +104,26 @@
     <q-form @submit="onSubmit">
       <q-card class="q-ma-md" v-show="config.rootFolders.length">
         <q-toolbar>
-          <q-toolbar-title>文件夹列表</q-toolbar-title>
+          <q-toolbar-title>媒体库列表</q-toolbar-title>
         </q-toolbar>
 
         <q-list>
           <q-item v-for="rootFolder, index in config.rootFolders" :key="rootFolder.name">
             <q-item-section avatar>
-              <q-icon color="amber" name="folder" />
+              <q-icon :color="isRemote(rootFolder) ? 'blue' : 'amber'" :name="isRemote(rootFolder) ? 'cloud' : 'folder'" />
             </q-item-section>
 
             <q-item-section>
-              <q-item-label>{{rootFolder.name}}</q-item-label>
-              <q-item-label caption>{{rootFolder.path}}</q-item-label>
+              <q-item-label>
+                {{rootFolder.name}}
+                <q-badge v-if="isRemote(rootFolder)" color="blue" class="q-ml-sm">远程只读</q-badge>
+                <q-badge v-else color="amber" text-color="black" class="q-ml-sm">本地可写</q-badge>
+              </q-item-label>
+              <q-item-label caption v-if="isRemote(rootFolder)">
+                {{rootFolder.url}}{{rootFolder.basePath}}
+                <span v-if="rootFolder.rawUrlCacheTtlMs"> ｜ 直链缓存 {{ Math.round(rootFolder.rawUrlCacheTtlMs / 60000) }} 分钟</span>
+              </q-item-label>
+              <q-item-label caption v-else>{{rootFolder.path}}</q-item-label>
             </q-item-section>
 
             <q-item-section avatar>
@@ -56,6 +131,14 @@
             </q-item-section>
           </q-item>
         </q-list>
+
+        <q-banner v-if="hasRemoteRootFolder" dense class="bg-blue-1 text-blue-10 q-ma-sm">
+          <template v-slot:avatar>
+            <q-icon name="info" />
+          </template>
+          远程媒体库（OpenList）为<strong>只读</strong>：不支持文件监听，新增或变更作品需要在「扫描」页面手动扫描入库；
+          播放与下载会 302 跳转到网盘直链；转码需从网盘完整下载音频，会消耗服务器带宽。
+        </q-banner>
       </q-card>
 
       <q-card class="q-ma-md">
@@ -77,6 +160,8 @@
 <script>
 import NotifyMixin from '../../mixins/Notification.js'
 
+const DEFAULT_RAW_URL_TTL_MINUTES = 60
+
 export default {
   name: 'Folders',
 
@@ -87,15 +172,36 @@ export default {
       config: {
         rootFolders: []
       },
-      rootFolder: {
-        name: '',
-        path: ''
-      },
+      rootFolder: this.emptyRootFolder(),
+      showPassword: false,
       loading: false
     }
   },
 
+  computed: {
+    hasRemoteRootFolder () {
+      return (this.config.rootFolders || []).some(rf => this.isRemote(rf))
+    }
+  },
+
   methods: {
+    emptyRootFolder () {
+      return {
+        type: 'local',
+        name: '',
+        path: '',
+        url: '',
+        basePath: '',
+        username: '',
+        password: '',
+        rawUrlCacheTtlMinutes: DEFAULT_RAW_URL_TTL_MINUTES
+      }
+    },
+
+    isRemote (rootFolder) {
+      return rootFolder && rootFolder.type === 'openlist'
+    },
+
     requestConfig () {
       this.$axios.get('/api/config/admin')
         .then((response) => {
@@ -135,15 +241,32 @@ export default {
     },
 
     onSubmitRootFolder () {
-      if (this.rootFolder.name !== '' && this.rootFolder.path !== '') {
+      const rf = this.rootFolder
+
+      if (rf.type === 'openlist') {
+        if (!rf.name || !rf.url || !rf.basePath) return
         this.config.rootFolders.push({
-          name: this.rootFolder.name,
-          path: this.rootFolder.path
+          name: rf.name,
+          type: 'openlist',
+          url: rf.url,
+          basePath: rf.basePath,
+          username: rf.username || undefined,
+          password: rf.password || undefined,
+          rawUrlCacheTtlMs: (Number(rf.rawUrlCacheTtlMinutes) > 0 ? Number(rf.rawUrlCacheTtlMinutes) : DEFAULT_RAW_URL_TTL_MINUTES) * 60000
         })
-        this.rootFolder.name = ''
-        this.rootFolder.path = ''
-        this.onSubmit()
+      } else {
+        if (!rf.name || !rf.path) return
+        this.config.rootFolders.push({
+          name: rf.name,
+          type: 'local',
+          path: rf.path
+        })
       }
+
+      const defaultPath = rf.path
+      this.rootFolder = this.emptyRootFolder()
+      this.rootFolder.path = defaultPath
+      this.onSubmit()
     },
 
     removeFromRootFolders (index) {

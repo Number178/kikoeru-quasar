@@ -61,16 +61,7 @@
             <q-btn color="primary" label="从历史播放"  class="full-width" @click="playHistroy(metadata.id, metadata.state)"/>
           </div>
 
-          <!--
-          <div>
-            <span class="text-accent">历史：</span>
-              <q-badge color="blue">
-                {{ metadata.play_updated_at }}
-              </q-badge>
-          </div>
-          -->
-
-          <div>
+          <div v-if="hasValidHistroy">
             <span class="text-accent">进度：</span>
             <q-badge color="purple">{{ metadata.state.index+1 }} / {{ metadata.state.queue.length }}</q-badge>
             <q-badge color="blue">{{ humanReadableSeconds(metadata.state.seconds) }}</q-badge>
@@ -151,6 +142,11 @@ export default {
       // 从 LocalStorage 中读取 token
       const token = this.$q.localStorage.getItem('jwt-token') || ''
       return this.workid ? `/api/cover/${this.workid}?type=240x240&token=${token}` : ""
+    },
+
+    // 播放历史数据可能缺失或为空（如历史数据损坏被重置），此时无有效历史可显示/恢复
+    hasValidHistroy () {
+      return !!this.metadata.state && Array.isArray(this.metadata.state.queue) && this.metadata.state.queue.length > 0
     },
   },
 
@@ -253,6 +249,9 @@ export default {
     },
 
     playHistroy(workId, histroyState) {
+      if (!histroyState || !Array.isArray(histroyState.queue) || histroyState.queue.length === 0) {
+        return;
+      }
       this.$store.commit('AudioPlayer/SET_QUEUE', {
         workId: workId,
         queue: histroyState.queue,

@@ -16,7 +16,7 @@
         class="q-px-lg"
         :nodes="internalTracks"
         default-expand-all
-        node-key="title"
+        node-key="relativePath"
         label-key="title"
         children-key="children"
       >
@@ -43,6 +43,7 @@
 
 <script>
 
+import path from 'path';
 import { deepCopy, formatBytes, getExtensionWithoutDot, ServerApi } from 'src/utils';
 
 const Selection = {
@@ -138,16 +139,17 @@ export default {
 
     // 给每一个track下载选择赋状态
     // 原地修改
-    assignTrackSelectionStatus(tracks) {
+    assignTrackSelectionStatus(tracks, rootPath = "") {
       tracks.forEach(track => {
         // 0 for not select
         // 1 for some select in children
         // 2 for full selection in children or select current in leaf
         // default select all
         track.selection = Selection.Yes; 
+        track.relativePath = path.join(rootPath, track.title);
 
         if (track.type === "folder" && track.children) {
-          this.assignTrackSelectionStatus(track.children);
+          this.assignTrackSelectionStatus(track.children, track.relativePath);
         }
       });
     },

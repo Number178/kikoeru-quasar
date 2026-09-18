@@ -10,6 +10,9 @@
           <q-item-section>
             <q-item-label>音频转码设置</q-item-label>
             <q-item-label>是否开启转码，以及转码的质量</q-item-label>
+            <q-item-label caption class="text-blue-10">
+              提示：远程媒体库（OpenList）中的音轨首次转码时，服务器需要从网盘完整下载音频，耗时较长且会消耗带宽
+            </q-item-label>
           </q-item-section>
 
           <q-item-section avatar>
@@ -197,6 +200,18 @@
               <q-radio dense v-model="config.tagLanguage" val="zh-cn" label="简" />
               <q-radio dense v-model="config.tagLanguage" val="zh-tw" label="繁" />
               <q-radio dense v-model="config.tagLanguage" val="ja-jp" label="日" />
+              <q-radio dense v-model="config.tagLanguage" val="en-us" label="Eng" />
+              <q-btn
+                dense
+                color="primary"
+                label="刷新标签名称"
+                :loading="refreshTagsLoading"
+                @click="refreshTagNames"
+              >
+                <q-tooltip>
+                  按照标签语言，强制刷新数据库内标签名为选定的语言（先保存），用于修复此前的标签语言名称异常问题
+                </q-tooltip>
+              </q-btn>
             </div>
           </q-item-section>
         </q-item>
@@ -398,12 +413,12 @@
         </q-item>
         <q-item>
           <q-item-section>
-            <q-item-label>扫描时跳过清理音声库</q-item-label>
-            <q-item-label caption>是否跳过清理不存在的音声（不推荐，默认不跳过）</q-item-label>
+            <q-item-label>启用文件监听（需重启服务器）</q-item-label>
+            <q-item-label caption>启用后，监听文件夹变化，自动将新作品加入数据库（实验性功能）</q-item-label>
           </q-item-section>
 
           <q-item-section side>
-            <q-toggle v-model="config.skipCleanup" dense />
+            <q-toggle v-model="config.enableFileWatcher" dense />
           </q-item-section>
         </q-item>
       </q-list>
@@ -570,7 +585,9 @@
       </q-list>
     </q-card>
 
-    <div class="q-ma-lg row justify-end">
+    <div class="save-btn-container-placeholder"></div>
+
+    <div class="save-btn-container">
       <q-btn :loading="loading" label="保存" type="submit" color="primary" />
     </div>
   </q-form>
@@ -590,6 +607,7 @@ export default {
     return {
       config: {},
       loading: false,
+      refreshTagsLoading: false,
       rewindSeekTime: '5',
       forwardSeekTime: '30',
       darkModeTemp: 'auto',
@@ -741,6 +759,21 @@ export default {
       })
     },
 
+    refreshTagNames() {
+      this.refreshTagsLoading = true
+      this.$axios.post('/api/config/admin/refresh-tags')
+        .then((response) => {
+          this.$q.notify(response.data.message)
+        })
+        .catch((err) => {
+          this.$q.notify("刷新失败", err.message)
+          console.error(err)
+        })
+        .finally(() => {
+          this.refreshTagsLoading = false
+        })
+    },
+
     // 检查重要文件夹配置是否正确
     checkImportantWorkTreeOptionValid() {
       const option = this.config.importantWorkTreeOption;
@@ -799,3 +832,26 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.save-btn-container {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  padding-bottom: 40px;
+  padding-right: 80px;
+}
+
+.save-btn-container button {
+  /* max-width: 400px;
+  max-height: 100px; */
+  width: 100px;
+  height: 70px;
+}
+
+.save-btn-container-placeholder {
+  height: 100px;
+}
+
+
+</style>

@@ -11,9 +11,16 @@
         :option-disable="opt => Object(opt) === opt ? opt.inactive === true : true"
       >
         <template v-slot:hint>
-          保存路径：{{ selectRootFolder.path }}
+          保存路径：{{ selectRootFolder ? selectRootFolder.path : '-' }}
         </template>
     </q-select>
+
+      <q-banner v-if="remoteRootFolderCount > 0" dense class="bg-blue-1 text-blue-10 q-mt-sm">
+        <template v-slot:avatar>
+          <q-icon name="info" />
+        </template>
+        当前有 {{ remoteRootFolderCount }} 个远程媒体库（OpenList）未出现在上方列表中：远程库为只读，不支持作为同步写入的目标。
+      </q-banner>
 
       <q-input v-model="host" label="服务器地址" hint="服务器地址，http://xxxxx，末尾不要有斜杠" :rules="[val => !!val || 'require host']" />
       <q-input v-model="metaApi" label="meta请求模板" >
@@ -83,6 +90,7 @@ export default {
       filterValidateRegex: /^[A-Za-z]{2}((\d{6})|(\d{8}))$/,
 
       selectRootFolder: null,
+      remoteRootFolderCount: 0,
       rootFolders: [
         // {
         //   name: "someName",
@@ -146,18 +154,22 @@ export default {
   async mounted() {
     const config = await ServerApi.getServerConfig();
     console.log("rootFolders: ", config.rootFolders);
-    this.rootFolders = config.rootFolders;
+
+    // 同步是写入行为，只能以本地媒体库为目标：远程只读库（openlist）不出现在候选列表里
+    const localRootFolders = (config.rootFolders || []).filter(rf => (rf.type || 'local') === 'local');
+    this.remoteRootFolderCount = (config.rootFolders || []).length - localRootFolders.length;
+    this.rootFolders = localRootFolders;
 
     // 尝试配置一个默认的rootFolder
     let tryRootObj = null;
     if (this.$q.localStorage.has(STORAGE_SYNC_ROOT_NAME_KEY)) {
       const name = this.$q.localStorage.getItem(STORAGE_SYNC_ROOT_NAME_KEY)
-      tryRootObj = config.rootFolders.filter(x => x.name == name)[0];
+      tryRootObj = localRootFolders.filter(x => x.name == name)[0];
     }
     if (tryRootObj) {
       this.selectRootFolder = tryRootObj;
     } else {
-      this.selectRootFolder = config.rootFolders[0];
+      this.selectRootFolder = localRootFolders[0];
     }
 
     // 配置
