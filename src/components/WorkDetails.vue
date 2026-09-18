@@ -191,12 +191,15 @@
             </q-item-section>
           </q-item>
 
-          <q-item clickable v-close-popup @click="fixGBKShiftJISEncodingBug(false)">
+          <q-item clickable v-close-popup :disable="isRemoteWork" @click="fixGBKShiftJISEncodingBug(false)">
             <q-item-section avatar>
               <q-avatar icon="warning" text-color="negative"/>
             </q-item-section>
             <q-item-section>
               <q-item-label>修复此作品下的GBK乱码问题</q-item-label>
+              <q-item-label v-if="isRemoteWork" caption class="text-blue">
+                该作品位于只读的远程媒体库，不支持重命名文件
+              </q-item-label>
             </q-item-section>
           </q-item>
 
@@ -239,7 +242,7 @@
             narrow-indicator
           >
             <q-tab name="keepFiles" label="保留本地文件" />
-            <q-tab name="deleteFiles" label="删除本地文件" />
+            <q-tab name="deleteFiles" label="删除本地文件" :disable="isRemoteWork" />
           </q-tabs>
 
           <q-separator />
@@ -262,6 +265,17 @@
                   <div class="col-9 text-weight-medium">{{ fileInfo.rootFolder ? fileInfo.rootFolder.name : '未知' }}</div>
                 </div>
                 <div class="row q-mb-xs">
+                  <div class="col-3 text-grey">类型:</div>
+                  <div class="col-9">
+                    <q-badge v-if="fileInfo.rootFolder && fileInfo.rootFolder.type === 'openlist'" color="blue">远程只读</q-badge>
+                    <q-badge v-else color="amber" text-color="black">本地可写</q-badge>
+                  </div>
+                </div>
+                <div v-if="fileInfo.rootFolder && fileInfo.rootFolder.type === 'openlist'" class="row q-mb-xs">
+                  <div class="col-3 text-grey">OpenList:</div>
+                  <div class="col-9 text-weight-medium" style="word-break: break-all">{{ fileInfo.rootFolder.url ? (fileInfo.rootFolder.url + fileInfo.rootFolder.basePath) : '未知' }}</div>
+                </div>
+                <div v-else class="row q-mb-xs">
                   <div class="col-3 text-grey">绝对路径:</div>
                   <div class="col-9 text-weight-medium" style="word-break: break-all">{{ fileInfo.rootFolder ? fileInfo.rootFolder.path : '未知' }}</div>
                 </div>
@@ -281,6 +295,10 @@
 
             <!-- 删除本地文件面板 -->
             <q-tab-panel name="deleteFiles">
+              <div v-if="isRemoteWork" class="text-body2 q-mb-sm text-blue-10">
+                <q-icon name="info" />
+                该作品位于只读的远程媒体库：删除只会移除数据库记录与本地封面，网盘上的实际文件不会被删除。
+              </div>
               <div class="text-body2 text-negative q-mb-sm">
                 <q-icon name="warning" size="md" />
                 将同时删除数据库记录和本地音声文件夹。此操作不可撤销！
@@ -293,7 +311,7 @@
 
           <q-card-actions align="right">
             <q-btn flat label="取消" color="grey" v-close-popup />
-            <q-btn flat :label="deleteTab === 'deleteFiles' ? '确认删除（含本地文件）' : '确认删除（保留文件）'" color="negative" @click="confirmDeleteWork" />
+            <q-btn flat :label="isRemoteWork ? '确认删除（远程文件保留）' : (deleteTab === 'deleteFiles' ? '确认删除（含本地文件）' : '确认删除（保留文件）')" color="negative" @click="confirmDeleteWork" />
           </q-card-actions>
         </q-card>
       </q-dialog>
@@ -339,10 +357,16 @@ export default {
       deleteTab: 'keepFiles',
       fileInfo: null,
       fileInfoLoading: false,
+      workFileInfo: null, // 当前作品所在媒体库的信息（判断是否远程只读）
     }
   },
 
   computed: {
+    // 所在媒体库是否为只读的远程库（OpenList）
+    isRemoteWork () {
+      return !!(this.workFileInfo && this.workFileInfo.writable === false)
+    },
+
     sortedRatings: function() {
       function compare(a, b) {
         return (a.review_point > b.review_point) ? -1 : 1;
@@ -383,6 +407,8 @@ export default {
       if (newMetaData.tags && newMetaData.tags[0].name === null) {
         this.showTags = false;
       }
+
+      this.loadWorkFileInfo();
     },
   },
 
@@ -549,6 +575,18 @@ export default {
           this.fixGBKShiftJISEncodingBug(true);
         }
       })
+    },
+
+    // 加载当前作品所在媒体库的信息（远程只读库需要禁用写型操作）
+    async loadWorkFileInfo() {
+      if (!this.metadata || !this.metadata.id) return;
+      try {
+        const response = await this.$axios.get(`/api/work/${this.metadata.id}/fileinfo`);
+        this.workFileInfo = response.data;
+      } catch (err) {
+        // 拿不到就按本地库处理（保持原有行为）
+        this.workFileInfo = null;
+      }
     },
 
     // 打开删除对话框，加载文件信息

@@ -10,6 +10,9 @@
           <q-item-section>
             <q-item-label>音频转码设置</q-item-label>
             <q-item-label>是否开启转码，以及转码的质量</q-item-label>
+            <q-item-label caption class="text-blue-10">
+              提示：远程媒体库（OpenList）中的音轨首次转码时，服务器需要从网盘完整下载音频，耗时较长且会消耗带宽
+            </q-item-label>
           </q-item-section>
 
           <q-item-section avatar>
@@ -406,16 +409,6 @@
               input-class="text-right"
               style="max-width: 100px;"
             />
-          </q-item-section>
-        </q-item>
-        <q-item>
-          <q-item-section>
-            <q-item-label>扫描时跳过清理音声库</q-item-label>
-            <q-item-label caption>是否跳过清理不存在的音声（不推荐，默认不跳过）</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-toggle v-model="config.skipCleanup" dense />
           </q-item-section>
         </q-item>
         <q-item>
