@@ -14,8 +14,8 @@
             toggle-color="primary"
             class="q-mb-sm"
             :options="[
-              { label: '本地文件夹（可读写）', value: 'local' },
-              { label: 'OpenList 远程库（只读）', value: 'openlist' }
+              { label: '本地文件夹', value: 'local' },
+              { label: 'OpenList 远程库', value: 'openlist' }
             ]"
           />
 
@@ -39,7 +39,14 @@
               lazy-rules
               :rules="[val => !config.rootFolders.find(rootFolder => rootFolder.path === val) || '该路径已存在，文件夹路径不能重复']"
               label="绝对路径"
-            />
+              hint="点右侧文件夹图标浏览服务器目录并选择，无需手动输入"
+            >
+              <template v-slot:append>
+                <q-btn dense flat round icon="folder_open" @click="openPicker('local')">
+                  <q-tooltip>浏览服务器上的文件夹</q-tooltip>
+                </q-btn>
+              </template>
+            </q-input>
           </template>
 
           <template v-else>
@@ -50,14 +57,6 @@
               required
               label="OpenList 地址"
               placeholder="http://192.168.1.10:5244"
-            />
-            <q-input
-              outlined
-              dense
-              v-model="rootFolder.basePath"
-              required
-              label="媒体库在 OpenList 中的根路径"
-              placeholder="/baidupan/VoiceWork"
             />
             <q-input
               outlined
@@ -84,6 +83,23 @@
             <q-input
               outlined
               dense
+              v-model="rootFolder.basePath"
+              required
+              label="媒体库在 OpenList 中的根路径"
+              placeholder="/baidupan/VoiceWork"
+              :hint="rootFolder.url
+                ? '点右侧文件夹图标浏览 OpenList 目录并选择（用上面的地址与账号登录）'
+                : '请先填写上面的 OpenList 地址、用户名与密码，再点右侧文件夹图标浏览选择'"
+            >
+              <template v-slot:append>
+                <q-btn dense flat round icon="folder_open" :disable="!rootFolder.url" @click="openPicker('openlist')">
+                  <q-tooltip>{{ rootFolder.url ? '浏览 OpenList 中的文件夹' : '请先填写 OpenList 地址' }}</q-tooltip>
+                </q-btn>
+              </template>
+            </q-input>
+            <q-input
+              outlined
+              dense
               v-model.number="rootFolder.rawUrlCacheTtlMinutes"
               type="number"
               label="直链缓存时长（分钟）"
@@ -101,6 +117,15 @@
       </q-form>
     </q-card>
 
+    <!-- 文件夹选择器：本地路径 / OpenList 根路径都通过浏览点选 -->
+    <DirectoryPicker
+      v-model="picker.show"
+      :mode="picker.mode"
+      :initial-path="picker.mode === 'openlist' ? rootFolder.basePath : rootFolder.path"
+      :openlist="openlistCredentials"
+      @select="onPickFolder"
+    />
+
     <q-form @submit="onSubmit">
       <q-card class="q-ma-md" v-show="config.rootFolders.length">
         <q-toolbar>
@@ -116,8 +141,7 @@
             <q-item-section>
               <q-item-label>
                 {{rootFolder.name}}
-                <q-badge v-if="isRemote(rootFolder)" color="blue" class="q-ml-sm">远程只读</q-badge>
-                <q-badge v-else color="amber" text-color="black" class="q-ml-sm">本地可写</q-badge>
+                <q-badge v-if="isRemote(rootFolder)" color="blue" class="q-ml-sm">远程</q-badge>
               </q-item-label>
               <q-item-label caption v-if="isRemote(rootFolder)">
                 {{rootFolder.url}}{{rootFolder.basePath}}
@@ -131,14 +155,6 @@
             </q-item-section>
           </q-item>
         </q-list>
-
-        <q-banner v-if="hasRemoteRootFolder" dense class="bg-blue-1 text-blue-10 q-ma-sm">
-          <template v-slot:avatar>
-            <q-icon name="info" />
-          </template>
-          远程媒体库（OpenList）为<strong>只读</strong>：不支持文件监听，新增或变更作品需要在「扫描」页面手动扫描入库；
-          播放与下载会 302 跳转到网盘直链；转码需从网盘完整下载音频，会消耗服务器带宽。
-        </q-banner>
       </q-card>
 
       <q-card class="q-ma-md">
@@ -159,6 +175,7 @@
 
 <script>
 import NotifyMixin from '../../mixins/Notification.js'
+import DirectoryPicker from '../../components/DirectoryPicker.vue'
 
 const DEFAULT_RAW_URL_TTL_MINUTES = 60
 
@@ -167,6 +184,10 @@ export default {
 
   mixins: [NotifyMixin],
 
+  components: {
+    DirectoryPicker,
+  },
+
   data () {
     return {
       config: {
@@ -174,13 +195,28 @@ export default {
       },
       rootFolder: this.emptyRootFolder(),
       showPassword: false,
-      loading: false
+      loading: false,
+      // 文件夹选择器：show 控制显隐，mode 决定本地/远程
+      picker: {
+        show: false,
+        mode: 'local'
+      }
     }
   },
 
   computed: {
     hasRemoteRootFolder () {
       return (this.config.rootFolders || []).some(rf => this.isRemote(rf))
+    },
+
+    // 传给选择器的 OpenList 连接信息（编辑已有库时密码是脱敏占位符，后端会回填）
+    openlistCredentials () {
+      return {
+        name: this.rootFolder.name,
+        url: this.rootFolder.url,
+        username: this.rootFolder.username,
+        password: this.rootFolder.password
+      }
     }
   },
 
@@ -200,6 +236,17 @@ export default {
 
     isRemote (rootFolder) {
       return rootFolder && rootFolder.type === 'openlist'
+    },
+
+    openPicker (mode) {
+      this.picker.mode = mode
+      this.picker.show = true
+    },
+
+    onPickFolder (path) {
+      if (!path) return
+      if (this.picker.mode === 'openlist') this.rootFolder.basePath = path
+      else this.rootFolder.path = path
     },
 
     requestConfig () {

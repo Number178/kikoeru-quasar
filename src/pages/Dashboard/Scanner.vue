@@ -24,7 +24,7 @@
       <div class="col-xs-6 col-sm-4 row q-pa-sm">
         <q-btn
           class="col"
-          color="primary"
+          color="teal"
           label="刷新音声库信息"
           :disable="state === 'running' || !(loggedIn || $socket.connected)"
           @click="performUpdate()"
@@ -34,7 +34,7 @@
       <div class="col-xs-6 col-sm-4 row q-pa-sm">
         <q-btn
           class="col"
-          color="secondary"
+          color="teal"
           label="扫描作品内文件变化"
           :disable="state === 'running' || !(loggedIn || $socket.connected)"
           @click="performWorkFileScan()"
@@ -44,7 +44,7 @@
       <div class="col-xs-6 col-sm-4 row q-pa-sm">
         <q-btn
           class="col"
-          color="orange"
+          color="teal"
           label="扫描缺失封面"
           :disable="state === 'running' || !(loggedIn || $socket.connected)"
           @click="performCoverScan()"
@@ -60,17 +60,10 @@
           @click="performCleanup()"
         />
       </div>
-
-      <div v-if="openlistRootFolderCount > 0" class="col-xs-12 q-pa-sm">
-        <q-banner dense class="bg-blue-1 text-blue-10">
-          <template v-slot:avatar>
-            <q-icon name="info" />
-          </template>
-          当前配置包含 <strong>{{ openlistRootFolderCount }}</strong> 个远程媒体库（OpenList）。远程库不支持文件监听，新增作品需要手动扫描；
-          扫描远程库可能较慢，并会消耗网盘请求配额。
-        </q-banner>
-      </div>
     </div>
+
+    <!-- 作品文件扫描队列：文件清单/mtime、字幕状态与音频时长一起扫，逐个作品执行 -->
+    <WorkScanQueueStatus />
 
     <q-card v-show="state" class="q-ma-md">
       <q-expansion-item expand-separator>
@@ -199,11 +192,16 @@
 
 <script>
 import NotifyMixin from '../../mixins/Notification.js'
+import WorkScanQueueStatus from '../../components/WorkScanQueueStatus.vue'
 
 export default {
   name: 'Scanner',
 
   mixins: [NotifyMixin],
+
+  components: {
+    WorkScanQueueStatus,
+  },
 
   data () {
     return {

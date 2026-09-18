@@ -14,3 +14,9 @@ a {
 .plyr .plyr__controls {
   background: none !important;
 }
+
+/* 夜间模式下输入框下方的 hint / 说明文字：Quasar 默认是深色，压在深色卡片上几乎看不清 */
+.body--dark .q-field__messages,
+.body--dark .q-field__bottom {
+  color: rgba(255, 255, 255, 0.6);
+}
