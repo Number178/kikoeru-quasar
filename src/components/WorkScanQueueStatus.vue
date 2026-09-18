@@ -13,7 +13,7 @@
           作品文件扫描队列
         </q-item-label>
         <q-item-label class="text-caption" :class="mutedClass">
-          文件清单/mtime、字幕状态与音频时长一次扫完，队列逐个作品执行（作品内并发 {{ status.settings.concurrency }}）
+          字幕状态 音频时长 扫描
         </q-item-label>
       </q-item-section>
 
@@ -92,25 +92,12 @@
         </div>
       </template>
 
-      <!-- 队列空闲：显示上一次扫描的结果 -->
+      <!-- 队列空闲：只保留批量扫描的汇总，不再展示上一个具体作品的信息 -->
       <template v-else>
-        <div v-if="lastFinished" class="row items-center q-gutter-xs q-mb-xs">
-          <router-link :to="`/work/${lastFinished.id}`" class="text-primary text-weight-medium">
-            {{ lastFinished.code }}
-          </router-link>
-          <span class="ellipsis">{{ lastFinished.title }}</span>
-          <span class="text-caption" :class="subtleClass">· {{ reasonLabel(lastFinished.reason) }}</span>
-        </div>
-        <div v-if="lastFinished" class="text-caption" :class="mutedClass">
-          <template v-if="lastFinished.scanned > 0">
-            探测 {{ lastFinished.scanned }} 个文件时长，成功 {{ lastFinished.succeeded }}，失败 {{ lastFinished.failed }}，耗时 {{ formatDuration(lastFinished.durationMs) }}
-          </template>
-          <template v-else>{{ lastFinished.note || '文件信息已更新，无需补扫时长' }}</template>
-          · {{ formatClock(lastFinished.finishedAt) }}
-        </div>
-        <div v-if="status.lastBulk" class="text-caption q-mt-xs" :class="mutedClass">
+        <div v-if="status.lastBulk" class="text-caption" :class="mutedClass">
           上次批量扫描：{{ status.lastBulk.cancelled ? '已取消' : '已完成' }}，共处理 {{ status.lastBulk.done }}/{{ status.lastBulk.total }} 个作品，失败 {{ status.lastBulk.failed }} 个 · {{ formatClock(status.lastBulk.finishedAt) }}
         </div>
+        <div v-else class="text-caption" :class="mutedClass">当前没有在扫描作品文件。</div>
       </template>
     </q-card-section>
   </q-card>
@@ -175,11 +162,6 @@ export default {
       return this.status.busy ? '扫描中' : '空闲'
     },
 
-    // 上一次完成的扫描（用于空闲时展示结果）
-    lastFinished () {
-      return this.status.recent && this.status.recent.length > 0 ? this.status.recent[0] : null
-    },
-
     // 作品纬度（粗进度条）：批量扫描用批量进度；单作品扫描时就是队列里的这些作品
     workTotal () {
       if (this.status.bulk.running) return this.status.bulk.total
@@ -215,15 +197,6 @@ export default {
 
     phaseLabel (phase) {
       return PHASE_LABELS[phase] || '扫描中'
-    },
-
-    formatDuration (ms) {
-      if (typeof ms !== 'number' || isNaN(ms)) return '-'
-      if (ms < 1000) return `${Math.round(ms)}ms`
-      const seconds = ms / 1000
-      if (seconds < 60) return `${seconds.toFixed(1)}s`
-      const minutes = Math.floor(seconds / 60)
-      return `${minutes}m${Math.round(seconds % 60)}s`
     },
 
     formatClock (timestamp) {
