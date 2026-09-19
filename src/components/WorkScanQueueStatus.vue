@@ -9,8 +9,14 @@
       </q-item-section>
 
       <q-item-section>
-        <q-item-label class="text-subtitle1">
+        <q-item-label class="text-subtitle1 row items-center no-wrap">
           作品文件扫描队列
+          <q-icon name="info_outline" size="16px" class="q-ml-xs cursor-pointer" :class="mutedClass">
+            <q-tooltip max-width="360px">
+              <div class="text-body2">这个队列在服务器后台自动运行：可以离开本页、关闭浏览器甚至断开连接，扫描都会继续进行，下次打开本页会自动显示最新进度。</div>
+              <div class="text-body2 q-mt-sm">需要留在本页等待的只有上方按钮触发的扫描（扫描本地音声库 / 刷新音声库信息 / 扫描缺失封面 / 清理失效作品数据），它们会在本页显示进度。</div>
+            </q-tooltip>
+          </q-icon>
         </q-item-label>
         <q-item-label class="text-caption" :class="mutedClass">
           字幕状态 音频时长 扫描
@@ -99,6 +105,12 @@
         </div>
         <div v-else class="text-caption" :class="mutedClass">当前没有在扫描作品文件。</div>
       </template>
+
+      <!-- 常驻提示：这个队列在后台跑，不需要守着页面 -->
+      <div class="text-caption q-mt-sm" :class="mutedClass">
+        <q-icon name="info_outline" size="14px" class="q-mr-xs" />
+        队列在服务器后台自动运行，可以离开本页或关闭浏览器，扫描会继续；需要在本页等待的只有上方按钮触发的扫描。
+      </div>
     </q-card-section>
   </q-card>
 </template>
