@@ -30,11 +30,17 @@
             hint="数据库中以此别名记录作品属于哪个媒体库，请勿随意修改"
           />
 
+          <!--
+            本地 / OpenList 两组字段都在 q-input 之间切换，必须给每个字段唯一 key：
+            否则 Vue 会复用同一个 q-input 实例，本地「绝对路径」的文件夹浏览按钮（append 插槽）
+            会被带到 OpenList 的「地址」字段上（切回本地时也可能丢按钮）。
+          -->
           <template v-if="rootFolder.type === 'local'">
             <q-input
               outlined
               dense
               v-model="rootFolder.path"
+              :key="'root-folder-path'"
               required
               lazy-rules
               :rules="[val => !isPathTaken(val) || '该路径已存在，文件夹路径不能重复']"
@@ -54,6 +60,7 @@
               outlined
               dense
               v-model="rootFolder.url"
+              :key="'openlist-url'"
               required
               label="OpenList 地址"
               placeholder="http://192.168.1.10:5244"
@@ -62,12 +69,14 @@
               outlined
               dense
               v-model="rootFolder.username"
+              :key="'openlist-username'"
               label="用户名"
             />
             <q-input
               outlined
               dense
               v-model="rootFolder.password"
+              :key="'openlist-password'"
               :type="showPassword ? 'text' : 'password'"
               label="密码"
               hint="以明文保存在 config.json 中"
@@ -84,6 +93,7 @@
               outlined
               dense
               v-model="rootFolder.basePath"
+              :key="'openlist-base-path'"
               required
               label="媒体库在 OpenList 中的根路径"
               placeholder="/baidupan/VoiceWork"
@@ -101,6 +111,7 @@
               outlined
               dense
               v-model.number="rootFolder.rawUrlCacheTtlMinutes"
+              :key="'openlist-ttl'"
               type="number"
               label="直链缓存时长（分钟）"
               hint="默认 60 分钟。越大越省网盘请求配额，越小越不容易遇到直链过期"
