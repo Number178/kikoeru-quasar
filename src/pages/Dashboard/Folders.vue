@@ -45,10 +45,10 @@
               lazy-rules
               :rules="[val => !isPathTaken(val) || '该路径已存在，文件夹路径不能重复']"
               label="绝对路径"
-              hint="点右侧文件夹图标浏览服务器目录并选择，无需手动输入"
+              hint="点左侧文件夹图标浏览服务器目录并选择，无需手动输入"
             >
-              <template v-slot:append>
-                <q-btn dense flat round icon="folder_open" @click="openPicker('local')">
+              <template v-slot:prepend>
+                <q-btn dense flat round color="primary" icon="folder_open" @click="openPicker('local')">
                   <q-tooltip>浏览服务器上的文件夹</q-tooltip>
                 </q-btn>
               </template>
@@ -98,11 +98,11 @@
               label="媒体库在 OpenList 中的根路径"
               placeholder="/baidupan/VoiceWork"
               :hint="rootFolder.url
-                ? '点右侧文件夹图标浏览 OpenList 目录并选择（用上面的地址与账号登录）'
-                : '请先填写上面的 OpenList 地址、用户名与密码，再点右侧文件夹图标浏览选择'"
+                ? '点左侧文件夹图标浏览 OpenList 目录并选择（用上面的地址与账号登录）'
+                : '请先填写上面的 OpenList 地址、用户名与密码，再点左侧文件夹图标浏览选择'"
             >
-              <template v-slot:append>
-                <q-btn dense flat round icon="folder_open" :disable="!rootFolder.url" @click="openPicker('openlist')">
+              <template v-slot:prepend>
+                <q-btn dense flat round color="primary" icon="folder_open" :disable="!rootFolder.url" @click="openPicker('openlist')">
                   <q-tooltip>{{ rootFolder.url ? '浏览 OpenList 中的文件夹' : '请先填写 OpenList 地址' }}</q-tooltip>
                 </q-btn>
               </template>
