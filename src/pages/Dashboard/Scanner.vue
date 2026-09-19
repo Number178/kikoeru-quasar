@@ -95,6 +95,11 @@
           @click="performCleanup()"
         />
       </div>
+
+      <!-- 所属媒体库已不存在的作品：它们不在上面的勾选框里，清理时要单独确认 -->
+      <div v-if="orphanWorkTotal > 0" class="col-xs-12 q-px-sm q-pb-sm text-caption" :class="mutedTextClass">
+        另有 {{ orphanWorkTotal }} 个作品所属的媒体库已不存在（{{ orphanLibraryNames }}），它们不在上面的勾选框里；点「清理失效作品数据」时会单独询问是否一并清理。
+      </div>
     </div>
 
     <!-- 作品文件扫描队列：文件清单/mtime、字幕状态与音频时长一起扫，逐个作品执行 -->
@@ -249,7 +254,10 @@ export default {
       results: [],
       config: { rootFolders: [] },
       // 本次扫描限定哪些媒体库（空数组 = 不限制，即全部）
-      selectedRootFolders: []
+      selectedRootFolders: [],
+      // 所属媒体库已不存在的作品（root_folder 不在配置里）：数量与来源库名
+      orphanWorkTotal: 0,
+      orphanLibraries: []
     }
   },
 
@@ -280,6 +288,8 @@ export default {
         level: 'info',
         message: payload.message
       })
+      // 清理失效作品数据跑完后，重新统计「所属媒体库已不存在」的作品（提示可能该消失或变少）
+      this.loadOrphanWorks()
     },
     SCAN_ERROR () {
       this.state = 'error'
@@ -310,6 +320,7 @@ export default {
           // 默认全选：勾选列表里的媒体库都要能在配置里找到，否则视为「不限制/全部」
           this.selectedRootFolders = this.allRootFolderNames
         })
+        .then(() => this.loadOrphanWorks())
         .catch(() => {
           // 配置读取失败不应阻塞扫描页
         })
@@ -353,11 +364,59 @@ export default {
       this.$socket.emit('PERFORM_COVER_SCAN', this.scanPayload())
     },
 
-    // 清理失效作品数据：已从全量扫描流程中独立出来，改为手动触发
-    performCleanup () {
-      if (!this.ensureRootFolderSelected()) return
+    // 清理失效作品数据：已从全量扫描流程中独立出来，改为手动触发。
+    // 媒体库分三类：① 已勾选且存在（清理）② 未勾选但存在（跳过）③ 已不存在（不在勾选框里，单独弹窗询问）
+    async performCleanup () {
+      let includeOrphanWorks = false
+
+      if (this.orphanWorkTotal > 0) {
+        includeOrphanWorks = await this.confirmCleanupOrphanWorks()
+      } else if (!this.ensureRootFolderSelected()) {
+        // 没有孤儿作品时，必须至少勾选一个媒体库
+        return
+      }
+
+      if (!includeOrphanWorks && !this.ensureRootFolderSelected()) {
+        // 用户选择了「不清理」孤儿作品，又没有勾选任何已存在的媒体库 → 没有可清理的对象
+        return
+      }
+
       this.cleanRerun()
-      this.$socket.emit('PERFORM_CLEANUP', this.scanPayload())
+      this.$socket.emit('PERFORM_CLEANUP', {
+        rootFolders: this.selectedRootFolders,          // 显式勾选列表（可能为空）
+        allRootFolders: this.allRootFoldersSelected,    // 区分「全选」与「一个都没勾」
+        includeOrphanWorks,
+      })
+    },
+
+    // 弹窗确认：是否连带清理「所属媒体库已不存在」的作品（是 / 否）
+    confirmCleanupOrphanWorks () {
+      return new Promise((resolve) => {
+        this.$q.dialog({
+          title: '清理已失效媒体库的作品',
+          message: `检测到 ${this.orphanWorkTotal} 个作品所属的媒体库已不存在（${this.orphanLibraryNames}），`
+            + '它们不在扫描范围的勾选框里。\n\n是否把这些作品也一并清理？（选「否」只清理上面勾选的媒体库中的失效作品）',
+          ok: { label: '是，一并清理', color: 'deep-orange' },
+          cancel: { label: '否，跳过它们', flat: true, color: 'grey' },
+          persistent: true
+        })
+          .onOk(() => resolve(true))
+          .onCancel(() => resolve(false))
+          .onDismiss(() => resolve(false))
+      })
+    },
+
+    // 查询「所属媒体库已不存在」的作品数量与来源库名（清理按钮旁的提示 + 弹窗内容用）
+    async loadOrphanWorks () {
+      try {
+        const response = await this.$axios.get('/api/scan/orphan-works')
+        this.orphanWorkTotal = response.data.total || 0
+        this.orphanLibraries = response.data.libraries || []
+      } catch (err) {
+        // 老后端没有该接口：忽略，走「无孤儿作品」的既有流程
+        this.orphanWorkTotal = 0
+        this.orphanLibraries = []
+      }
     },
 
     performUpdate () {
@@ -399,6 +458,10 @@ export default {
   },
 
   computed: {
+    orphanLibraryNames () {
+      return this.orphanLibraries.map(item => `${item.name}（${item.count} 个）`).join('、')
+    },
+
     allRootFolderNames () {
       return (this.config.rootFolders || []).map(rf => rf.name)
     },
