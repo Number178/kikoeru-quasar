@@ -51,7 +51,7 @@
           <q-space />
           <span class="text-caption" :class="mutedClass">
             {{ workDone }} / {{ workTotal }} 个作品
-            <template v-if="status.bulk.failed > 0">（失败 {{ status.bulk.failed }}）</template>
+            <template v-if="workFailed > 0">（失败 {{ workFailed }}）</template>
           </span>
         </div>
         <q-linear-progress
@@ -131,6 +131,8 @@ function emptyStatus () {
     pending: [],
     recent: [],
     totals: { processed: 0, succeeded: 0, failed: 0 },
+    // 本次排队进度（队列由空闲转非空算一轮）：导入入库、打开作品、批量扫描都会计入
+    round: { total: 0, done: 0, failed: 0 },
     bulk: { running: false, total: 0, done: 0, remaining: 0, failed: 0, cancelled: false, startedAt: null },
     logs: [],
     settings: { concurrency: 1 },
@@ -163,13 +165,26 @@ export default {
     },
 
     // 作品纬度（粗进度条）：批量扫描用批量进度；单作品扫描时就是队列里的这些作品
+    // 进度条按「本次排队」统计：批量扫描、导入入库、打开作品触发的扫描都在同一轮里累计，
+    // 中途又入队新作品时总数会变大、已完成数保持不变（老后端没有 round 字段时退回旧逻辑）
     workTotal () {
+      const round = this.status.round
+      if (round && typeof round.total === 'number') return round.total
+      // 老后端没有 round 字段：退回旧逻辑
       if (this.status.bulk.running) return this.status.bulk.total
       return (this.status.current ? 1 : 0) + this.status.pending.length
     },
 
     workDone () {
+      const round = this.status.round
+      if (round && typeof round.done === 'number') return round.done
       return this.status.bulk.running ? this.status.bulk.done : 0
+    },
+
+    workFailed () {
+      const round = this.status.round
+      if (round && typeof round.failed === 'number') return round.failed
+      return this.status.bulk.failed
     },
 
     workProgressLabel () {
