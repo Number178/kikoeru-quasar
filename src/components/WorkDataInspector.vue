@@ -1,6 +1,8 @@
 <!--作品内部数据检查弹窗：展示媒体库/路径信息与 t_track 明细，用于排查时长/LUFS/waveform/缓存登记-->
 <template>
-  <q-card class="column" style="width: 1100px; max-width: 96vw; max-height: 90vh">
+  <!-- no-wrap 必须加：Quasar 的 .column 带 flex-wrap:wrap，只给 max-height 时
+       内容超高会被折成第二列（表现为左右两栏）；固定 height 让下方 .col.scroll 生效 -->
+  <q-card class="column no-wrap" style="width: 1100px; max-width: 96vw; height: 88vh">
     <q-card-section class="row items-center q-pb-xs">
       <q-icon name="fact_check" size="sm" class="q-mr-sm" />
       <div class="text-h6">作品内部数据</div>
