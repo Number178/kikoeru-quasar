@@ -6,12 +6,16 @@
     </div>
     <q-virtual-scroll
       class="q-px-sm"
-      :class="{'scroll-style-change': !$q.platform.has.touch}"
+      :class="{
+        'scroll-style-change': !$q.platform.has.touch,
+        'scroll-draggable': !$q.platform.has.touch,
+        'scroll-dragging': isDragging,
+      }"
       :items="works"
       ref="scroll"
       virtual-scroll-horizontal
       @virtual-scroll="onVirtualScroll"
-      @wheel.stop.prevent="onMouseWheel"
+      @mousedown="onDragStart"
     >
       <template v-slot="{ item }">
         <div
@@ -61,6 +65,12 @@ export default {
       works: [],
       stopLoad: false,
       isLoading: false,
+
+      // 拖拽横向滚动相关状态（仅鼠标，触摸设备保持原生滚动）
+      isDragging: false,
+      dragMoved: false,
+      dragStartX: 0,
+      dragStartScrollLeft: 0,
     }
   },
 
@@ -101,9 +111,53 @@ export default {
       }
     },
 
-    onMouseWheel(e) {
-      // console.log('vmouse wheel = ', e);
-      this.$refs.scroll.$el.scrollLeft += (e.deltaX || e.deltaY);
+    getScroller() {
+      return this.$refs.scroll ? this.$refs.scroll.$el : null;
+    },
+
+    // 按住鼠标左键拖拽列表以横向滚动（触摸设备保持原生滚动，不进入此逻辑）
+    onDragStart(e) {
+      if (e.button !== 0 || this.$q.platform.has.touch) return;
+
+      const scroller = this.getScroller();
+      if (!scroller) return;
+
+      this.isDragging = true;
+      this.dragMoved = false;
+      this.dragStartX = e.clientX;
+      this.dragStartScrollLeft = scroller.scrollLeft;
+
+      // 阻止拖拽时选中文字、触发浏览器原生的图片拖拽
+      e.preventDefault();
+
+      window.addEventListener('mousemove', this.onDragMove);
+      window.addEventListener('mouseup', this.onDragEnd);
+      window.addEventListener('blur', this.onDragEnd);
+    },
+
+    onDragMove(e) {
+      if (!this.isDragging) return;
+
+      const scroller = this.getScroller();
+      if (!scroller) return;
+
+      const deltaX = e.clientX - this.dragStartX;
+      // 位移超过阈值才认为是拖拽，避免影响普通点击
+      if (!this.dragMoved && Math.abs(deltaX) > 5) {
+        this.dragMoved = true;
+      }
+      if (this.dragMoved) {
+        scroller.scrollLeft = this.dragStartScrollLeft - deltaX;
+      }
+    },
+
+    onDragEnd() {
+      if (!this.isDragging) return;
+
+      this.isDragging = false;
+      window.removeEventListener('mousemove', this.onDragMove);
+      window.removeEventListener('mouseup', this.onDragEnd);
+      window.removeEventListener('blur', this.onDragEnd);
     },
 
     // 返回单个作品播放历史的简单信息
@@ -117,6 +171,9 @@ export default {
     },
 
     resumeThisHistroy(work) {
+      // 拖拽结束后浏览器会补发一次 click，此处忽略以免误触播放
+      if (this.dragMoved) return;
+
       if (!work.state || !Array.isArray(work.state.queue) || work.state.queue.length === 0) {
         return;
       }
@@ -134,6 +191,13 @@ export default {
 
   mounted() {
     this.getHistory();
+  },
+
+  beforeDestroy() {
+    // 组件销毁时移除可能残留的拖拽监听，避免内存泄漏
+    window.removeEventListener('mousemove', this.onDragMove);
+    window.removeEventListener('mouseup', this.onDragEnd);
+    window.removeEventListener('blur', this.onDragEnd);
   },
 }
 </script>
@@ -170,6 +234,18 @@ export default {
 .scroll-style-change::-webkit-scrollbar {
   background: transparent;
   height: 0.5rem;
+}
+
+.scroll-draggable {
+  cursor: grab;
+  // 横向滚动到两端后不要触发浏览器的前进/后退手势
+  overscroll-behavior-x: contain;
+}
+
+.scroll-dragging {
+  cursor: grabbing;
+  // 拖拽过程中禁止选中文字，避免出现蓝色选区
+  user-select: none;
 }
 
 .scroll-style-change::-webkit-scrollbar-thumb {
