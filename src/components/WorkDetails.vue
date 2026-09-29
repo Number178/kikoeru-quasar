@@ -184,6 +184,16 @@
             </q-item-section>
           </q-item>
 
+          <q-item clickable v-close-popup @click="showDataInspector = true">
+            <q-item-section avatar>
+              <q-avatar icon="fact_check" text-color="primary"/>
+            </q-item-section>
+            <q-item-section>
+              <q-item-label>查看内部数据</q-item-label>
+              <q-item-label caption>媒体库/路径 + t_track 明细（时长/LUFS/waveform）</q-item-label>
+            </q-item-section>
+          </q-item>
+
           <q-item clickable v-close-popup @click="recoverOriginCover">
             <q-item-section>
               <q-item-label>恢复原始作品封面</q-item-label>
@@ -320,6 +330,11 @@
           </q-card-actions>
         </q-card>
       </q-dialog>
+
+      <!-- 作品内部数据检查弹窗（t_track 明细 / 媒体库路径） -->
+      <q-dialog v-model="showDataInspector">
+        <WorkDataInspector v-if="showDataInspector" :workid="metadata.id" />
+      </q-dialog>
     </div>
   </div>
 </template>
@@ -328,6 +343,7 @@
 import CoverSFW from 'components/CoverSFW'
 import WriteReview from './WriteReview'
 import EditMeta from './EditMeta'
+import WorkDataInspector from './WorkDataInspector'
 import NotifyMixin from '../mixins/Notification.js'
 import { mapState } from 'vuex'
 import { idNumberToCode, humanReadableSeconds, ServerApi } from 'src/utils'
@@ -341,6 +357,7 @@ export default {
     CoverSFW,
     WriteReview,
     EditMeta,
+    WorkDataInspector,
   },
 
   props: {
@@ -363,6 +380,7 @@ export default {
       fileInfo: null,
       fileInfoLoading: false,
       workFileInfo: null, // 当前作品所在媒体库的信息（判断是否远程只读）
+      showDataInspector: false, // 作品内部数据检查弹窗
     }
   },
 
