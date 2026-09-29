@@ -28,7 +28,7 @@
     <q-card-section v-else class="col scroll q-pt-sm">
       <!-- 媒体库与路径 -->
       <div class="text-subtitle1 q-mb-xs">媒体库与路径</div>
-      <div class="bg-grey-2 q-pa-sm rounded-borders q-mb-md">
+      <div class="info-block q-pa-sm rounded-borders q-mb-md">
         <div class="row q-mb-xs">
           <div class="col-3 col-md-2 text-grey">RootFolder</div>
           <div class="col-9 col-md-10 text-weight-medium">{{ mediaLibrary.name || '未知' }}</div>
@@ -244,5 +244,14 @@ export default {
 <style scoped>
 .path-text {
   word-break: break-all;
+}
+
+/* 随明暗主题变化的浅色块：深色模式下不能沿用固定浅灰（否则继承的白字看不见） */
+.info-block {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.body--dark .info-block {
+  background: rgba(255, 255, 255, 0.08);
 }
 </style>
