@@ -305,7 +305,7 @@ export default {
 
       // 排序种类，例如可以选择按照发售日期来排序结果
       sortCategoryOption: "release",
-      sortCategoryOptions: ["release", "rating", "dl_count", "price", "rate_average_2dp", "review_count", "id", "created_at", "random"],
+      sortCategoryOptions: ["release", "rating", "dl_count", "price", "rate_average_2dp", "review_count", "id", "created_at", "total_duration", "random"],
 
       nsfwOption: "nsfw_0", 
       nsfwOptions: ["nsfw_0", "nsfw_1", "nsfw_2"], // nsfw_0无年龄限制，nsfw_1全年龄，nsfw_2十八禁
@@ -760,6 +760,7 @@ export default {
         case "review_count": return "评论数量";
         case "id": return "作品番号";
         case "created_at": return "添加时间";
+        case "total_duration": return "总时长";
         case "random": return "随机排序";
         case "nsfw_0": return "所有分级";
         case "nsfw_1": return "全年龄";
