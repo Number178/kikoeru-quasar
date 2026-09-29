@@ -158,7 +158,7 @@ export default {
       data: null,
       columns: [
         { name: 'seq', label: 'seq', field: 'seq', align: 'left', sortable: true },
-        { name: 'relPath', label: 'rel_path', field: 'relPath', align: 'left', sortable: true },
+        { name: 'relPath', label: 'rel_path（作品内）', field: 'relPath', align: 'left', sortable: true },
         { name: 'fileType', label: '类型', field: 'fileType', align: 'left', sortable: true },
         { name: 'size', label: '大小', field: 'size', align: 'right', sortable: true },
         { name: 'duration', label: '时长', field: 'durationText', align: 'left' },
@@ -231,7 +231,7 @@ export default {
         : '—'
       return [
         { label: 'id', value: s(row.id) },
-        { label: 'memoKey', value: s(row.memoKey) },
+        { label: 'rootRelPath', value: s(row.rootRelPath) },
         { label: 'ext', value: s(row.ext) },
         { label: 'size', value: s(row.size) + ' B' },
         { label: 'mtime', value: s(row.mtime) },
