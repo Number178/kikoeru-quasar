@@ -76,17 +76,12 @@
       <div class="q-mb-md">
         <q-chip dense color="grey-3" text-color="black">文件 {{ summary.total }}</q-chip>
         <q-chip dense color="grey-3" text-color="black">音频 {{ summary.audio }}</q-chip>
-        <q-chip dense color="grey-3" text-color="black">时长(t_track) {{ summary.withDuration }}</q-chip>
-        <q-chip dense color="grey-3" text-color="black">时长(memo) {{ summary.withMemoDuration }}</q-chip>
+        <q-chip dense color="grey-3" text-color="black">有时长 {{ summary.withDuration }}</q-chip>
         <q-chip dense color="grey-3" text-color="black">LUFS {{ summary.withLufs }}</q-chip>
         <q-chip dense color="grey-3" text-color="black">waveform {{ summary.withWaveform }}</q-chip>
         <q-chip dense color="grey-3" text-color="black">transcode {{ summary.withTranscode }}</q-chip>
         <q-chip dense color="grey-3" text-color="black">占用 {{ formatBytes(summary.totalSize) }}</q-chip>
       </div>
-
-      <q-banner dense class="bg-blue-1 text-blue-10 q-mb-md">
-        时长目前仍以 t_work.memo 为准（D4 迁移尚未执行），下表「时长」列会优先显示 memo 值并用标签标注来源，便于与 t_track 对照。
-      </q-banner>
 
       <!-- 明细 -->
       <div class="text-subtitle1 q-mb-xs">t_track 明细（点击行展开全部原始字段）</div>
@@ -107,11 +102,7 @@
             <q-td key="fileType" :props="props">{{ props.row.fileType }}</q-td>
             <q-td key="size" :props="props">{{ formatBytes(props.row.size) }}</q-td>
             <q-td key="duration" :props="props">
-              <template v-if="props.row.durationSource === 't_track'">{{ props.row.durationText }}</template>
-              <template v-else-if="props.row.durationSource === 'memo'">
-                {{ props.row.durationText }}
-                <q-badge color="orange" text-color="black" class="q-ml-xs">memo</q-badge>
-              </template>
+              <span v-if="props.row.durationText !== '—'">{{ props.row.durationText }}</span>
               <span v-else class="text-grey">—</span>
             </q-td>
             <q-td key="lufs" :props="props">{{ props.row.lufs === null || props.row.lufs === undefined ? '—' : props.row.lufs.toFixed(2) }}</q-td>
@@ -180,24 +171,16 @@ export default {
     trackTableReady () { return !this.data || this.data.trackTableReady !== false },
     summary () {
       return (this.data && this.data.summary) || {
-        total: 0, audio: 0, withDuration: 0, withMemoDuration: 0,
+        total: 0, audio: 0, withDuration: 0,
         withLufs: 0, withWaveform: 0, withTranscode: 0, totalSize: 0,
       }
     },
     tableRows () {
       const tracks = (this.data && this.data.tracks) || []
       return tracks.map((t) => {
-        let durationSource = null
-        let durationSec = null
-        if (t.duration !== null && t.duration !== undefined) {
-          durationSource = 't_track'
-          durationSec = t.duration
-        } else if (t.memoDuration !== null && t.memoDuration !== undefined) {
-          durationSource = 'memo'
-          durationSec = t.memoDuration
-        }
+        // D4：时长唯一来源是 t_track.duration
+        const durationSec = (t.duration !== null && t.duration !== undefined) ? t.duration : null
         return Object.assign({}, t, {
-          durationSource,
           durationText: durationSec === null ? '—' : formatSeconds(durationSec, true),
           mtimeText: t.mtime ? new Date(t.mtime).toLocaleString() : '—',
         })
@@ -238,9 +221,7 @@ export default {
         { label: 'size', value: s(row.size) + ' B' },
         { label: 'mtime', value: s(row.mtime) },
         { label: 'duration', value: s(row.duration) },
-        { label: 'memoDuration', value: s(row.memoDuration) },
         { label: 'durationProbeMtime', value: s(row.durationProbeMtime) },
-        { label: 'memoDurationFail', value: s(row.memoDurationFail) },
         { label: 'sampleRate', value: s(row.sampleRate) },
         { label: 'channels', value: s(row.channels) },
         { label: 'bitRate', value: s(row.bitRate) },
