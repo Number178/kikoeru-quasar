@@ -125,6 +125,9 @@
             <span :class="textColorOnLevel(log.level)">➜ {{log.message}}</span>
           </div>
         </q-scroll-area>
+        <div v-if="logsTruncated" class="text-caption q-pa-sm" :class="mutedTextClass">
+          日志较多，仅显示最近约 {{ logDisplayLimit }} 条；完整统计以扫描结束汇总为准。
+        </div>
       </q-expansion-item>
     </q-card>
 
@@ -204,7 +207,7 @@
 
                   <q-item-section>
                     <q-item-label class="text-white ellipsis" >
-                      {{item.logs[item.logs.length - 1].message}}
+                      {{item.logs.length > 0 ? item.logs[item.logs.length - 1].message : item.rjcode}}
                     </q-item-label>
 
                     <q-item-label caption class="text-white">
@@ -234,6 +237,32 @@
 import NotifyMixin from '../../mixins/Notification.js'
 import WorkScanQueueStatus from '../../components/WorkScanQueueStatus.vue'
 
+// 后端已改为增量推送（append/removed）；这里再做一层上限，避免长时间扫描把浏览器内存和 DOM 撑爆。
+// 与 kikoeru-express 的 scannerLogger 上限保持一致。
+const MAX_MAIN_LOGS = 1000
+const MAX_RESULTS = 1000
+const MAX_FAILED_TASKS = 200
+const MAX_TASK_LOGS = 100
+
+function appendCapped (list, items, max) {
+  if (!Array.isArray(items) || items.length === 0) return list
+  const merged = list.concat(items)
+  return merged.length > max ? merged.slice(merged.length - max) : merged
+}
+
+function normalizeTask (task) {
+  const logs = Array.isArray(task && task.logs) ? task.logs : []
+  return {
+    rjcode: task && task.rjcode,
+    result: task && task.result,
+    logs: logs.length > MAX_TASK_LOGS ? logs.slice(logs.length - MAX_TASK_LOGS) : logs,
+  }
+}
+
+function normalizeTasks (tasks) {
+  return (Array.isArray(tasks) ? tasks : []).map(normalizeTask)
+}
+
 export default {
   name: 'Scanner',
 
@@ -257,37 +286,74 @@ export default {
       selectedRootFolders: [],
       // 所属媒体库已不存在的作品（root_folder 不在配置里）：数量与来源库名
       orphanWorkTotal: 0,
-      orphanLibraries: []
+      orphanLibraries: [],
+      // 仅用于提示「日志已截断」，与 appendCapped 的上限一致
+      logDisplayLimit: MAX_MAIN_LOGS + MAX_RESULTS
     }
   },
 
   sockets: {
+    // 增量协议（对应服务器能力 GET /api/caniuse?apiName=scan_log_delta）：
+    //   新增/更新任务 → { tasks: [task], append: true }
+    //   删除任务     → { tasks: [], removed: [rjcode] }
+    // 兼容旧后端：没有 append/removed 时仍按整包替换处理。
     SCAN_TASKS (payload) {
-      this.tasks = payload.tasks
+      payload = payload || {}
+      const hasRemoved = Array.isArray(payload.removed) && payload.removed.length > 0
+      if (hasRemoved) {
+        const removed = new Set(payload.removed)
+        this.tasks = this.tasks.filter((task) => !removed.has(task.rjcode))
+      }
+      // append=true 时只 upsert 传入的任务；否则按整包替换（兼容旧后端）。
+      // 删除包是 { tasks: [], removed: [...] }，不能当成空整包把其它任务清掉。
+      const shouldReplace = !payload.append && !hasRemoved
+      if (Array.isArray(payload.tasks) && (payload.append ? payload.tasks.length > 0 : shouldReplace)) {
+        if (payload.append) {
+          const byCode = new Map(this.tasks.map((task) => [task.rjcode, task]))
+          normalizeTasks(payload.tasks).forEach((task) => byCode.set(task.rjcode, task))
+          this.tasks = Array.from(byCode.values())
+        } else {
+          this.tasks = normalizeTasks(payload.tasks)
+        }
+      }
     },
     SCAN_FAILED_TASKS (payload) {
-      this.failedTasks = payload.failedTasks
+      payload = payload || {}
+      const items = normalizeTasks(payload.failedTasks)
+      this.failedTasks = payload.append
+        ? appendCapped(this.failedTasks, items, MAX_FAILED_TASKS)
+        : items.slice(Math.max(0, items.length - MAX_FAILED_TASKS))
     },
     SCAN_MAIN_LOGS (payload) {
-      this.mainLogs = payload.mainLogs
+      payload = payload || {}
+      const items = Array.isArray(payload.mainLogs) ? payload.mainLogs : []
+      this.mainLogs = payload.append
+        ? appendCapped(this.mainLogs, items, MAX_MAIN_LOGS)
+        : items.slice(Math.max(0, items.length - MAX_MAIN_LOGS))
     },
     SCAN_RESULTS (payload) {
-      this.results = payload.results
+      payload = payload || {}
+      const items = Array.isArray(payload.results) ? payload.results : []
+      this.results = payload.append
+        ? appendCapped(this.results, items, MAX_RESULTS)
+        : items.slice(Math.max(0, items.length - MAX_RESULTS))
     },
     SCAN_INIT_STATE (payload) {
+      payload = payload || {}
       this.state = 'running'
-      this.tasks = payload.tasks
-      this.failedTasks = payload.failedTasks
-      this.mainLogs = payload.mainLogs
-      this.results = payload.results
+      this.tasks = normalizeTasks(payload.tasks)
+      this.failedTasks = normalizeTasks(payload.failedTasks).slice(-MAX_FAILED_TASKS)
+      this.mainLogs = (Array.isArray(payload.mainLogs) ? payload.mainLogs : []).slice(-MAX_MAIN_LOGS)
+      this.results = (Array.isArray(payload.results) ? payload.results : []).slice(-MAX_RESULTS)
     },
 
     SCAN_FINISHED (payload) {
       this.state = 'finished'
-      this.allLogs.push({
+      // allLogs 是 computed，不能 push；把汇总写进 mainLogs 才能渲染出来
+      this.mainLogs = appendCapped(this.mainLogs, [{
         level: 'info',
-        message: payload.message
-      })
+        message: (payload && payload.message) || '扫描已结束'
+      }], MAX_MAIN_LOGS)
       // 清理失效作品数据跑完后，重新统计「所属媒体库已不存在」的作品（提示可能该消失或变少）
       this.loadOrphanWorks()
     },
@@ -491,6 +557,10 @@ export default {
         }
       })
       return this.mainLogs.concat(resultLogs)
+    },
+
+    logsTruncated () {
+      return this.mainLogs.length >= MAX_MAIN_LOGS || this.results.length >= MAX_RESULTS
     }
   },
 
