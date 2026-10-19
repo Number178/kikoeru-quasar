@@ -6,6 +6,7 @@ import Work from 'pages/Work'
 import List from 'pages/List'
 import Login from 'pages/Login'
 import Favourites from 'pages/Favourites'
+import PlaylistDetail from 'pages/PlaylistDetail'
 import FullScreenPlayer from 'pages/FullScreenPlayer'
 import AILyricCenter from 'pages/AILyricCenter'
 
@@ -94,6 +95,10 @@ const routes = [
         component: FullScreenPlayer
       },
       {
+        path: 'playlist/:id',
+        component: PlaylistDetail
+      },
+      {
         path: 'ai_lyric',
         component: AILyricCenter
       },
@@ -146,7 +151,11 @@ const routes = [
         ]),
         {
           path: '/folder',
-          props: { route: 'folder'},
+          redirect: '/favourites/playlist',
+        },
+        {
+          path: '/playlist',
+          props: { route: 'playlist'},
           component: Favourites,
         },
         {

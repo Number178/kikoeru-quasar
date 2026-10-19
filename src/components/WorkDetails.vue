@@ -165,6 +165,8 @@
         </q-list>
       </q-btn-dropdown>
 
+      <q-btn v-if="playlistSupported" dense color="cyan q-mt-sm shadow-4 q-mx-xs q-px-sm" icon="playlist_add" label="添加到播放列表" @click="openPlaylistDialog" />
+
       <q-btn dense @click="showReviewDialog = true" color="cyan q-mt-sm shadow-4 q-mx-xs q-px-sm" label="写评论" />
 
       <q-btn v-if="metadata.state && playWorkId !== metadata.id" dense @click="resumeThisHistroy" color="cyan q-mt-sm shadow-4 q-mx-xs q-px-sm" label="播放此作品的历史记录" />
@@ -412,6 +414,10 @@ export default {
       'playing',
       'playWorkId'
     ]),
+
+    ...mapState('Playlist', {
+      playlistSupported: state => state.supported === true
+    }),
   },
 
   watch: {
@@ -437,6 +443,11 @@ export default {
 
   methods: {
     humanReadableSeconds,
+
+    openPlaylistDialog () {
+      this.$store.commit('Playlist/OPEN_ADD_DIALOG', this.metadata.id)
+    },
+
     setProgress (newProgress) {
       this.progress = newProgress;
       const submitPayload = {

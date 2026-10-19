@@ -3,6 +3,7 @@ import Vuex from 'vuex'
 
 import AudioPlayer from './module-AudioPlayer'
 import User from './module-User'
+import Playlist from './module-Playlist'
 
 Vue.use(Vuex)
 
@@ -19,7 +20,8 @@ export default function (/* { ssrContext } */) {
   const Store = new Vuex.Store({
     modules: {
       AudioPlayer,
-      User
+      User,
+      Playlist
     },
 
     // enable strict mode (adds overhead!)
@@ -42,6 +44,13 @@ export default function (/* { ssrContext } */) {
       // eslint-disable-next-line
       const newUser = require('./module-User').default
       Store.hotUpdate({ modules: { User: newUser } })
+    })
+
+    // eslint-disable-next-line
+    module.hot.accept(['./module-Playlist'], () => {
+      // eslint-disable-next-line
+      const newPlaylist = require('./module-Playlist').default
+      Store.hotUpdate({ modules: { Playlist: newPlaylist } })
     })
   }
 

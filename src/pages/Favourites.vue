@@ -10,17 +10,12 @@
             rounded
             toggle-color="primary"
             class="text-bold outline-style"
-            :options="[
-              {label: '播放历史', value: 'histroy'},
-              {label: '我的评价', value: 'review'},
-              {label: '我的进度', value: 'progress'},
-              {label: '分类整理', value: 'folder'},
-            ]"
+            :options="modeOptions"
           />
       </div>
 
       <!-- 排序选项 -->
-      <div v-if="mode != 'histroy'" class="col-auto row q-pt-md">
+      <div v-if="mode !== 'histroy' && mode !== 'playlist'" class="col-auto row q-pt-md">
         <q-select dense rounded outlined v-model="sortBy" :options="sortOptions"/>
         <q-btn
           :disable="sortButtonDisabled"
@@ -59,7 +54,7 @@
     <!-- 作品列表 -->
     <div>
       <div class="q-px-sm q-pt-md">
-        <q-infinite-scroll @load="onLoad" :offset="500" :disable="stopLoad" ref="scroll" v-if="mode !=='folder'">
+        <q-infinite-scroll @load="onLoad" :offset="500" :disable="stopLoad" ref="scroll" v-if="mode !== 'playlist'">
           <div class="row justify-center text-grey" v-if="works.length === 0">在作品界面上点击星标、标记进度，标记的音声就会出现在这里啦</div>
           <q-list bordered separator class="shadow-2" v-if="works.length">
              <FavListItem v-for="work in works" :key="work.id" :workid="work.id" :metadata="work" @reset="reset()" :mode="mode"></FavListItem> 
@@ -71,7 +66,7 @@
           </template>
         </q-infinite-scroll>
 
-        <div v-else class="row justify-center text-grey">尚未实现，敬请期待</div>
+        <PlaylistsPanel v-else />
       </div>
     </div>
   </q-page>
@@ -79,7 +74,9 @@
 
 <script>
 import FavListItem from 'components/FavListItem'
+import PlaylistsPanel from 'components/PlaylistsPanel'
 import NotifyMixin from '../mixins/Notification.js'
+import { mapState } from 'vuex'
 
 export default {
   name: 'Favourites',
@@ -87,7 +84,8 @@ export default {
   mixins: [NotifyMixin],
 
   components: {
-    FavListItem
+    FavListItem,
+    PlaylistsPanel
   },
 
   props: {
@@ -102,6 +100,21 @@ export default {
   },
 
   computed: {
+    ...mapState('Playlist', ['supported']),
+
+    modeOptions () {
+      const options = [
+        {label: '播放历史', value: 'histroy'},
+        {label: '我的评价', value: 'review'},
+        {label: '我的进度', value: 'progress'},
+        {label: '播放列表', value: 'playlist'},
+      ]
+      if (this.supported === false) {
+        return options.filter((option) => option.value !== 'playlist')
+      }
+      return options
+    },
+
     direction () {
       return this.sortMode === 'desc'
     },
@@ -157,7 +170,7 @@ export default {
   },
 
   created() {
-    this.mode = this.route;
+    this.mode = this.route === 'folder' ? 'playlist' : this.route;
     this.progressFilter = this.progress;
   },
 
@@ -183,7 +196,7 @@ export default {
 
     // Browser back and forth
     route() {
-      this.mode = this.route;
+      this.mode = this.route === 'folder' ? 'playlist' : this.route;
       this.reset();
     },
     progress() {
@@ -195,7 +208,11 @@ export default {
   methods: {
     // Split two-way binding
     changeMode(newMode) {
-      this.$router.push(`/favourites/${newMode}`);
+      if (newMode === 'playlist') {
+        this.$router.push('/favourites/playlist');
+      } else {
+        this.$router.push(`/favourites/${newMode}`);
+      }
       this.reset();
     },
 
@@ -219,6 +236,11 @@ export default {
     },
 
     reset () {
+      if (this.mode === 'playlist') {
+        this.stopLoad = true
+        this.works = []
+        return
+      }
       // Freeze the scroller first
       this.stopLoad = true
       this.pagination = { currentPage:0, pageSize:12, totalCount:0 }
@@ -231,6 +253,7 @@ export default {
     },
 
     requestWorksQueue () {
+      if (this.mode === 'playlist') return Promise.resolve()
       const params = {
         order: this.sortBy.order,
         sort: this.sortMode,

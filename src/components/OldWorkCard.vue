@@ -14,6 +14,13 @@
         </router-link>
       </div>
 
+      <!-- 添加到播放列表（不打断卡片跳转） -->
+      <div v-if="playlistSupported" class="row justify-end q-px-sm q-mt-xs">
+        <q-btn flat dense round size="sm" icon="playlist_add" @click.stop.prevent="openPlaylistDialog">
+          <q-tooltip>添加到播放列表</q-tooltip>
+        </q-btn>
+      </div>
+
       <!-- 社团 -->
       <div class="q-ml-sm q-mt-sm q-mb-xs text-subtitle1 text-weight-regular ellipsis">
         <router-link :to="`/works?circleId=${metadata.circle.id}`" class="text-grey">
@@ -111,6 +118,7 @@
 <script>
 import CoverSFW from 'components/CoverSFW'
 import NotifyMixin from '../mixins/Notification.js'
+import { mapState } from 'vuex'
 import { idNumberToCode } from 'src/utils.js'
 
 export default {
@@ -142,6 +150,10 @@ export default {
   },
 
   computed: {
+    ...mapState('Playlist', {
+      playlistSupported: state => state.supported === true
+    }),
+
     sortedRatings: function() {
       function compare(a, b) {
         return (a.review_point > b.review_point) ? -1 : 1;
@@ -185,6 +197,10 @@ export default {
   },
 
   methods: {
+    openPlaylistDialog () {
+      this.$store.commit('Playlist/OPEN_ADD_DIALOG', this.metadata.id)
+    },
+
     submitRating (payload) {
       this.$axios.put('/api/review', payload)
         .then((response) => {

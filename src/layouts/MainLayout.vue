@@ -182,6 +182,8 @@
     <SleepMode v-if="oldSleepTimerUIStyle" v-model="showTimer" />
     <CountDownSleepMode v-else v-model="showTimer" />
 
+    <AddToPlaylistDialog />
+
     <q-page-container :class="{'page-container-style': isFullScreenPage, 'padding-bottom-play-bar': !isFullScreenPage}">
       <!-- <q-page padding> -->
         <keep-alive include="Works">
@@ -212,6 +214,7 @@ import LyricsBar from 'components/LyricsBar'
 import PIPLyrics from 'src/components/PIPLyrics'
 import SleepMode from 'components/SleepMode'
 import CountDownSleepMode from 'components/CountDownSleepMode'
+import AddToPlaylistDialog from 'components/AddToPlaylistDialog'
 import NotifyMixin from '../mixins/Notification.js'
 import { mapMutations, mapState, mapGetters } from 'vuex'
 import { Dark } from 'quasar'
@@ -229,6 +232,7 @@ export default {
     SleepMode,
     CountDownSleepMode,
     PIPLyrics,
+    AddToPlaylistDialog,
 },
 
   data () {
@@ -310,6 +314,7 @@ export default {
     this.initUser();
     this.checkUpdate();
     this.readSharedConfig();
+    this.checkPlaylistSupport();
   },
 
   computed: {
@@ -365,6 +370,18 @@ export default {
       'SET_AI_SERVER_URL',
       'TOGGLE_DARK_MODE',
     ]),
+    checkPlaylistSupport () {
+      this.$axios.get('/api/caniuse?apiName=playlists')
+        .then((res) => {
+          const results = (res.data && res.data.results) || []
+          const item = results.find((r) => String(r.apiName).toLowerCase() === 'playlists')
+          this.$store.commit('Playlist/SET_SUPPORTED', !!(item && item.supported))
+        })
+        .catch(() => {
+          this.$store.commit('Playlist/SET_SUPPORTED', false)
+        })
+    },
+
     initUser () {
       this.$axios.get('/api/auth/me')
         .then((res) => {

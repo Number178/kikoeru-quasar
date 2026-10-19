@@ -48,10 +48,17 @@
         </div>
       </q-item-label>
     </q-item-section>
+
+    <q-item-section v-if="playlistSupported" side>
+      <q-btn flat dense round icon="playlist_add" @click.stop.prevent="openPlaylistDialog">
+        <q-tooltip>添加到播放列表</q-tooltip>
+      </q-btn>
+    </q-item-section>
   </q-item>   
 </template>
 
 <script>
+import { mapState } from 'vuex'
 
 export default {
   name: 'WorkListItem',
@@ -68,11 +75,21 @@ export default {
   },
 
   computed: {
+    ...mapState('Playlist', {
+      playlistSupported: state => state.supported === true
+    }),
+
     samCoverUrl () {
       // 从 LocalStorage 中读取 token
       const token = this.$q.localStorage.getItem('jwt-token') || ''
       return this.metadata.id ? `/api/cover/${this.metadata.id}?type=sam&token=${token}` : ""
     },
+  },
+
+  methods: {
+    openPlaylistDialog () {
+      this.$store.commit('Playlist/OPEN_ADD_DIALOG', this.metadata.id)
+    }
   }
 }
 </script>
