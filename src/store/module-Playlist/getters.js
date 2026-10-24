@@ -1,4 +1,7 @@
-export default {
-  supported: state => state.supported === true,
-  dialogWorkId: state => state.dialogWorkId
+export function supported (state) {
+  return state.supported === true
+}
+
+export function dialogWorkId (state) {
+  return state.dialogWorkId
 }
