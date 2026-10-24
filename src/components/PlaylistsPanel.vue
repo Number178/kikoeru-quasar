@@ -158,7 +158,7 @@ export default {
         return `/api/playlists/${playlist.id}/cover?token=${encodeURIComponent(token)}&v=${encodeURIComponent(playlist.coverVersion)}`
       }
       if (playlist.coverWorkId) {
-        return `/api/cover/${playlist.coverWorkId}?type=sam&token=${encodeURIComponent(token)}`
+        return `/api/cover/${playlist.coverWorkId}?type=main&token=${encodeURIComponent(token)}`
       }
       return ''
     },

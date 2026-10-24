@@ -14,13 +14,6 @@
         </router-link>
       </div>
 
-      <!-- 添加到播放列表（不打断卡片跳转） -->
-      <div v-if="playlistSupported" class="row justify-end q-px-sm q-mt-xs">
-        <q-btn flat dense round size="sm" icon="playlist_add" @click.stop.prevent="openPlaylistDialog">
-          <q-tooltip>添加到播放列表</q-tooltip>
-        </q-btn>
-      </div>
-
       <!-- 社团 -->
       <div class="q-ml-sm q-mt-sm q-mb-xs text-subtitle1 text-weight-regular ellipsis">
         <router-link :to="`/works?circleId=${metadata.circle.id}`" class="text-grey">
@@ -76,6 +69,13 @@
         <div class="col-auto">
           <q-icon name="launch" size="xs" />
           <a class="text-blue" :href="`https://www.dlsite.com/home/work/=/product_id/${dlsiteCode}.html`" rel="noreferrer noopener" target="_blank">DLsite</a>
+        </div>
+
+        <!-- 添加到播放列表（放在 DLsite 右侧，不打断卡片跳转） -->
+        <div v-if="playlistSupported" class="col-auto q-ml-xs">
+          <q-btn flat dense round size="sm" icon="playlist_add" @click.stop.prevent="openPlaylistDialog">
+            <q-tooltip>添加到播放列表</q-tooltip>
+          </q-btn>
         </div>
       </div>
 

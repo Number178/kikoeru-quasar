@@ -172,7 +172,7 @@ export default {
         return `/api/playlists/${p.id}/cover?token=${encodeURIComponent(token)}&v=${encodeURIComponent(p.coverVersion)}`
       }
       if (p.coverWorkId) {
-        return `/api/cover/${p.coverWorkId}?type=sam&token=${encodeURIComponent(token)}`
+        return `/api/cover/${p.coverWorkId}?type=main&token=${encodeURIComponent(token)}`
       }
       return ''
     }
