@@ -72,8 +72,16 @@
         </div>
 
         <!-- 添加到播放列表（放在 DLsite 右侧，不打断卡片跳转） -->
-        <div v-if="playlistSupported" class="col-auto q-ml-auto">
-          <q-btn flat dense round size="sm" icon="playlist_add" @click.stop.prevent="openPlaylistDialog">
+        <div v-if="playlistSupported" class="col-auto q-ml-auto q-mr-sm">
+          <q-btn
+            outline
+            dense
+            size="sm"
+            color="primary"
+            icon="playlist_add"
+            class="playlist-add-btn"
+            @click.stop.prevent="openPlaylistDialog"
+          >
             <q-tooltip>添加到播放列表</q-tooltip>
           </q-btn>
         </div>
@@ -221,6 +229,11 @@ export default {
 
 
 <style scoped>
+.playlist-add-btn {
+  border-radius: 6px;
+  min-width: 32px;
+}
+
 .card {
   overflow: hidden;
   border-radius: 8px;
