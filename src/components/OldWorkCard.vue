@@ -72,7 +72,7 @@
         </div>
 
         <!-- 添加到播放列表（放在 DLsite 右侧，不打断卡片跳转） -->
-        <div v-if="playlistSupported" class="col-auto q-ml-xs">
+        <div v-if="playlistSupported" class="col-auto q-ml-auto">
           <q-btn flat dense round size="sm" icon="playlist_add" @click.stop.prevent="openPlaylistDialog">
             <q-tooltip>添加到播放列表</q-tooltip>
           </q-btn>
