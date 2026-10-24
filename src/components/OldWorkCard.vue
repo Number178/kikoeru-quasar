@@ -74,7 +74,6 @@
         <!-- 添加到播放列表（放在 DLsite 右侧，不打断卡片跳转） -->
         <div v-if="playlistSupported" class="col-auto q-ml-auto q-mr-sm">
           <q-btn
-            outline
             dense
             size="sm"
             color="primary"
