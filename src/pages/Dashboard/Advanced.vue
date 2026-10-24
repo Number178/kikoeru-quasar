@@ -1,12 +1,12 @@
 <template>
-  <q-form @submit="onSubmit">
+  <q-form @submit="onSubmit" class="settings-page">
     <q-card class="q-ma-md">
       <q-toolbar>
         <q-toolbar-title>网页偏好设置（每个浏览器之间，此部分配置相互独立）</q-toolbar-title>
       </q-toolbar>
 
       <q-list>
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>音频转码设置</q-item-label>
             <q-item-label>是否开启转码，以及转码的质量</q-item-label>
@@ -21,7 +21,7 @@
           </q-item-section>
         </q-item>
 
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>音频文件扩展名过滤</q-item-label>
             <q-item-label>只有这些扩展名的文件才会开启转码（忽略大小写），都不选的话，相当于关闭转码</q-item-label>
@@ -38,7 +38,7 @@
         </q-item>
 
 
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>强制标签名反和谐</q-item-label>
             <q-item-label>将目前数据库内存储dlsite标签名，反和谐，恢复原始名称</q-item-label>
@@ -49,7 +49,7 @@
           </q-item-section>
         </q-item>
 
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>列表展示形式</q-item-label>
             <q-item-label>可选择分页展示或者瀑布流</q-item-label>
@@ -67,7 +67,7 @@
             />
           </q-item-section>
         </q-item>
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>首页显示最近播放作品</q-item-label>
             <q-item-label caption>选择是否在首页显示最近播放作品</q-item-label>
@@ -78,7 +78,7 @@
           </q-item-section>
         </q-item>
 
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>深色模式设置</q-item-label>
           </q-item-section>
@@ -100,7 +100,7 @@
           </q-item-section>
         </q-item>
 
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>高级音频模式</q-item-label>
             <q-item-label caption>支持显示音频特效、左右声道反转等音频功能，建议在桌面浏览器中开启，移动端iOS设备会有声音播放bug</q-item-label>
@@ -111,7 +111,7 @@
           </q-item-section>
         </q-item>
 
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>启用视频源作为播放格式</q-item-label>
             <q-item-label caption>开启此选项后，视频格式(mp4)用于播放音频的同时，也可以看到视频画面(大图模式下)</q-item-label>
@@ -122,7 +122,7 @@
           </q-item-section>
         </q-item>
 
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>切换回旧式作品卡片UI</q-item-label>
             <q-item-label caption>搜索页面展示作品使用旧的卡片样式，旧式卡片可以直接显示所有标签</q-item-label>
@@ -133,7 +133,7 @@
           </q-item-section>
         </q-item>
 
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>睡眠时钟设置模式</q-item-label>
             <q-item-label caption>当前模式：{{ oldSleepTimerUIStyle ? "设定停止播放的时间点" : "按照分钟开始倒计时" }}</q-item-label>
@@ -151,7 +151,7 @@
       </q-toolbar>
 
       <q-list>
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>后退按钮跳跃秒数</q-item-label>
             <q-item-label caption>播放时后退按钮跳跃秒数</q-item-label>
@@ -189,7 +189,7 @@
       </q-toolbar>
 
       <q-list>
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>标签语言</q-item-label>
             <q-item-label caption>从 DLSite 爬取的标签元数据的语言</q-item-label>
@@ -335,7 +335,7 @@
       </q-toolbar>
 
       <q-list>
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>重点文件展示配置</q-item-label>
             <q-item-label caption>配置哪些是重点文件，作品详情首次展示时，自动跳转到这些文件数量最多，或者统计时长最长的文件夹</q-item-label>
@@ -396,7 +396,7 @@
             </q-input>
           </q-item-section>
         </q-item>
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>最大递归扫描深度</q-item-label>
             <q-item-label caption>默认 2</q-item-label>
@@ -431,7 +431,7 @@
       </q-toolbar>
 
       <q-list>
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>用户验证</q-item-label>
             <q-item-label caption>是否启用用户验证（生产环境下无法修改此设置）</q-item-label>
@@ -520,7 +520,7 @@
       </q-toolbar>
 
       <q-list>
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>生产环境</q-item-label>
             <q-item-label caption>此设置无法在网页端修改，详情请查阅GitHub Wiki中关于配置文件的说明</q-item-label>
@@ -539,7 +539,7 @@
       </q-toolbar>
 
       <q-list>
-        <q-item style="height: 70px;">
+        <q-item>
           <q-item-section>
             <q-item-label>检查更新</q-item-label>
             <q-item-label caption>打开网页时是否检查更新</q-item-label>
@@ -585,10 +585,8 @@
       </q-list>
     </q-card>
 
-    <div class="save-btn-container-placeholder"></div>
-
     <div class="save-btn-container">
-      <q-btn :loading="loading" label="保存" type="submit" color="primary" />
+      <q-btn :loading="loading" label="保存" type="submit" color="primary" size="md" />
     </div>
   </q-form>
 </template>
@@ -834,24 +832,62 @@ export default {
 </script>
 
 <style scoped>
+.settings-page ::v-deep .q-item {
+  height: auto;
+  min-height: 70px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.settings-page ::v-deep .q-item__section--main {
+  min-width: 0;
+}
+
+.settings-page ::v-deep .q-item__section--avatar {
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.settings-page ::v-deep .q-item__section--avatar .q-btn-toggle {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
 .save-btn-container {
-  position: fixed;
-  bottom: 0;
-  right: 0;
-  padding-bottom: 40px;
-  padding-right: 80px;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 24px 32px;
 }
 
-.save-btn-container button {
-  /* max-width: 400px;
-  max-height: 100px; */
-  width: 100px;
-  height: 70px;
+.save-btn-container .q-btn {
+  min-width: 120px;
 }
 
-.save-btn-container-placeholder {
-  height: 100px;
+@media (max-width: 900px) {
+  .settings-page ::v-deep .q-item {
+    flex-wrap: wrap;
+  }
+
+  .settings-page ::v-deep .q-item__section--main {
+    flex: 1 1 100%;
+  }
+
+  .settings-page ::v-deep .q-item__section--avatar {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    padding-left: 0;
+    padding-top: 8px;
+  }
 }
 
+@media (max-width: 600px) {
+  .save-btn-container {
+    padding: 0 16px 24px;
+  }
 
+  .save-btn-container .q-btn {
+    width: 100%;
+  }
+}
 </style>
