@@ -11,7 +11,7 @@
         <q-btn icon="close" flat round dense @click="close" />
       </q-card-section>
 
-      <q-card-section class="q-gutter-y-md">
+      <q-card-section class="dialog-section">
         <q-input
           v-model="name"
           label="名称"
@@ -132,3 +132,11 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.dialog-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+</style>

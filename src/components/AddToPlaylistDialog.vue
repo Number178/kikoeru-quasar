@@ -7,7 +7,7 @@
         <q-btn icon="close" flat round dense @click="visible = false" />
       </q-card-section>
 
-      <q-card-section class="q-gutter-y-md">
+      <q-card-section class="dialog-section">
         <q-inner-loading :showing="loading">
           <q-spinner-dots color="primary" size="40px" />
         </q-inner-loading>
@@ -252,6 +252,12 @@ export default {
 </script>
 
 <style scoped>
+.dialog-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .playlist-pick-list {
   max-height: 300px;
   overflow-y: auto;
