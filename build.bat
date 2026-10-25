@@ -2,7 +2,7 @@ call npx quasar build -m pwa
 :: npx quasar build -m spa
 echo copy to dist folder in local machine
 
-set DIST_FOLDER=..\kikoeru-express\dist
+set DIST_FOLDER=..\kikoeru-express\dist\src\public
 rmdir /s /q %DIST_FOLDER%
 mkdir %DIST_FOLDER%
 
