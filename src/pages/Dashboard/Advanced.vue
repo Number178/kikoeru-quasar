@@ -102,8 +102,8 @@
 
         <q-item>
           <q-item-section>
-            <q-item-label>高级音频模式</q-item-label>
-            <q-item-label caption>支持显示音频特效、左右声道反转等音频功能，建议在桌面浏览器中开启，移动端iOS设备会有声音播放bug</q-item-label>
+            <q-item-label>高级音频模式（音效 / 倍速）</q-item-label>
+            <q-item-label caption>支持倍速播放、显示音频特效、左右声道反转等音频功能；浏览器支持时会自动开启，移动端 iOS 因音频节点支持不完整会保持默认关闭</q-item-label>
           </q-item-section>
 
           <q-item-section avatar>

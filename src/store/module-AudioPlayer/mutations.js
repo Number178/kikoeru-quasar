@@ -1,9 +1,11 @@
 import { LocalStorage } from 'quasar'
 import { Dark } from 'quasar'
+import { PlaybackRateOptions } from 'src/utils'
 import getters from './getters'
 import {
   SWAP_SEEK_BUTTON_KEY,
   ENABLE_VISUALIZER_KEY,
+  PLAYBACK_RATE_KEY,
   ENABLE_PIP_LYRICS,
   ENABLE_VIDEO_SOURCE_KEY,
   AI_SERVER_URL_KEY,
@@ -217,6 +219,15 @@ const mutations = {
   SET_ENABLE_VISUALIZER: (state, value) => {
     state.enableVisualizer = value
     LocalStorage.set(ENABLE_VISUALIZER_KEY, value)
+  },
+
+  SET_PLAYBACK_RATE: (state, value) => {
+    const rate = Number(value)
+    if (!PlaybackRateOptions.some((option) => option.value === rate)) {
+      return
+    }
+    state.playbackRate = rate
+    LocalStorage.set(PLAYBACK_RATE_KEY, rate)
   },
 
   SET_AUDIO_ANALYSER: (state, value) => {

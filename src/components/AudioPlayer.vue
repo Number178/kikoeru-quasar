@@ -215,7 +215,7 @@
                     <q-icon :name="enableVisualizer ? 'done' : ''" />
                   </q-item-section>
                   <q-item-section>
-                    开启音频可视化（需要刷新页面）
+                    开启高级音频模式（音效 / 倍速）
                   </q-item-section>
                 </q-item>
                 
@@ -555,8 +555,15 @@ export default {
         this.onUpdatePlayingStatus()
       }
     },
-    enableVisualizer() {
-      this.suggestRefreshPage();
+    enableVisualizer(flag) {
+      // 高级音频模式由 AudioElement 在用户手势中动态初始化，无需刷新页面
+      if (flag) {
+        this.$q.notify({ message: "高级音频模式已开启", timeout: 1000 })
+      } else {
+        // 关闭后不再展示音效面板，并恢复音量增益与声道设置
+        this.isFlipCover = false
+        this.resetAudioGain()
+      }
     },
     enableVideoSource() {
       this.suggestRefreshPage();
@@ -943,6 +950,15 @@ export default {
       if (!this.enableVisualizer) return; // 尚未开启音频可视化选项，无法使用音效均衡器
       console.warn("flip cover");
       this.isFlipCover = !this.isFlipCover;
+    },
+
+    // 关闭高级音频模式时把音量增益恢复为 1.0，避免音效隐藏后仍处于增强状态
+    resetAudioGain() {
+      this.proxyGain = 1.0;
+      const audioAnalyser = this.$store.state.AudioPlayer.audioAnalyser;
+      if (audioAnalyser && audioAnalyser.gain) {
+        audioAnalyser.gain.gain.value = 1.0;
+      }
     },
 
     onKeyDown(event) {

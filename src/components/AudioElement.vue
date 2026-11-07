@@ -169,6 +169,7 @@ export default {
       'rewindSeekMode',
       'forwardSeekMode',
       'enableVisualizer',
+      'playbackRate',
       'resumeHistroySeconds',
       'playWorkId',
       'visualPlayerCoverUrl',
@@ -257,6 +258,19 @@ export default {
     lyricLines(lines) {
       this.lrcObj.setLyricObject(lines);
     },
+    playbackRate() {
+      this.applyPlaybackRate()
+    },
+    enableVisualizer(flag) {
+      // 无论开关状态如何，都先停止等待首次点击，避免关闭后仍创建音频节点
+      document.removeEventListener('click', this.onFirstUserGesture)
+      if (flag) {
+        // 开关的点击本身就是一次用户手势，可以直接初始化音频节点，无需刷新页面
+        this.initAudioAnalyser()
+      }
+      // 开启时恢复用户选择的倍速，关闭时恢复原速
+      this.applyPlaybackRate()
+    },
   },
 
   created() {
@@ -325,6 +339,9 @@ export default {
       // 缓冲至可播放状态时触发 (只有缓冲至可播放状态, 才能获取媒体文件的播放时长)
       this.SET_DURATION(this.player.duration)
 
+      // 部分浏览器在切换媒体源后会把 media.playbackRate 重置，这里重新应用倍速
+      this.applyPlaybackRate()
+
       // 播放
       if (this.playing && this.player.currentTime !== this.player.duration) {
         this.player.play()
@@ -337,6 +354,104 @@ export default {
         this.player.currentTime = this.resumeHistroySeconds;
         this.RESUME_HISTROY_SECONDS_DONE()
         this.$q.notify({message: "已恢复播放历史", timeout: 1000})
+      }
+    },
+
+    // 应用倍速播放。倍速属于高级音频模式的一部分，未开启时强制原速。
+    // 通过 media.preservesPitch 保持音调不变，避免人声变调。
+    applyPlaybackRate() {
+      if (!this.$refs.plyr || !this.$refs.plyr.player) return
+      const media = this.$refs.plyr.player.media
+      if (!media) return
+
+      const rate = this.enableVisualizer ? this.playbackRate : 1.0
+      media.defaultPlaybackRate = rate
+      media.playbackRate = rate
+
+      const preservesPitchKeys = ['preservesPitch', 'webkitPreservesPitch', 'mozPreservesPitch']
+      preservesPitchKeys.forEach((key) => {
+        if (key in media) media[key] = true
+      })
+    },
+
+    // 初始化高级音频模式所需的音频节点（analyser/声道拆分合并/增益）
+    initAudioAnalyser() {
+      if (this.audioAnalyser) {
+        return this.audioAnalyser
+      }
+      let audioCtx = null
+      let audioSrc = null
+      let graphConnected = false
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext
+        if (!AudioContextClass) return null
+
+        audioCtx = new AudioContextClass()
+        const analyser = {
+          left: audioCtx.createAnalyser(),
+          right: audioCtx.createAnalyser(),
+          audioCtx,
+          splitter: audioCtx.createChannelSplitter(2),
+          merger: audioCtx.createChannelMerger(2),
+          audioSrc: null,
+          gain: audioCtx.createGain(),
+        }
+
+        // 先创建好所有节点，最后再接管 media 的输出，避免中途异常导致声音丢失
+        audioSrc = audioCtx.createMediaElementSource(this.player.media)
+        analyser.audioSrc = audioSrc
+        audioSrc.connect(analyser.splitter);
+        analyser.splitter.connect(analyser.left, 0);
+        analyser.splitter.connect(analyser.right, 1);
+        audioSrc.connect(analyser.gain); // 默认直连
+        analyser.gain.connect(audioCtx.destination);
+        graphConnected = true
+
+        // 某些浏览器中 AudioContext 可能以 suspended 状态启动，这里尝试恢复
+        if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+          audioCtx.resume()
+        }
+
+        this.SET_AUDIO_ANALYSER(analyser)
+        return analyser
+      } catch (error) {
+        // 音频源节点一旦创建，媒体输出就被接管了；若后续连接失败，这里补一条直达链路避免静音
+        if (audioSrc && audioCtx && !graphConnected) {
+          try {
+            audioSrc.connect(audioCtx.destination)
+          } catch (fallbackError) {
+            console.warn('connect audio fallback failed: ', fallbackError)
+          }
+        }
+        console.error('init audio analyser failed: ', error)
+        this.$q.notify({
+          message: `高级音频模式初始化失败：${error.message || error}`,
+          color: 'negative',
+          timeout: 3000,
+        })
+        return null
+      }
+    },
+
+    // 首次用户点击时初始化音频节点，满足浏览器的自动播放策略
+    onFirstUserGesture() {
+      document.removeEventListener('click', this.onFirstUserGesture)
+      if (!this.enableVisualizer) return
+      this.initAudioAnalyser()
+    },
+
+    // AudioElement 重建后（例如切换布局），旧音频节点绑定的 media 已经失效，需要丢弃
+    cleanupStaleAudioAnalyser() {
+      const analyser = this.audioAnalyser
+      if (!analyser || !analyser.audioSrc) return
+      const sourceMedia = analyser.audioSrc.mediaElement
+      if (sourceMedia && sourceMedia !== this.player.media) {
+        try {
+          analyser.audioCtx.close()
+        } catch (error) {
+          console.warn('close stale audio context failed: ', error)
+        }
+        this.SET_AUDIO_ANALYSER(null)
       }
     },
 
@@ -559,33 +674,12 @@ export default {
     // 初始化音量
     this.SET_VOLUME(this.player.volume);
 
-    const initAudio = () => {
-      document.removeEventListener('click', initAudio);
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const analyser = {
-        left: audioCtx.createAnalyser(),
-        right: audioCtx.createAnalyser(),
-        audioCtx,
-        splitter: null,
-        merger: null,
-        audioSrc: null,
-        gain: null,
-      };
-
-      analyser.audioSrc = audioCtx.createMediaElementSource(this.player.media);
-      analyser.splitter = audioCtx.createChannelSplitter(2);
-      analyser.merger = audioCtx.createChannelMerger(2);
-      analyser.gain = audioCtx.createGain();
-      analyser.audioSrc.connect(analyser.splitter);
-      analyser.splitter.connect(analyser.left, 0);
-      analyser.splitter.connect(analyser.right, 1);
-      analyser.audioSrc.connect(analyser.gain); // 默认直连
-      analyser.gain.connect(audioCtx.destination);
-      this.SET_AUDIO_ANALYSER(analyser)
-    }
+    this.cleanupStaleAudioAnalyser()
+    this.applyPlaybackRate()
 
     if (this.enableVisualizer) {
-      document.addEventListener('click', initAudio);
+      // 需要用户手势后才能创建 AudioContext，这里等待首次点击
+      document.addEventListener('click', this.onFirstUserGesture);
       if (this.$q.platform.is.safari && this.$q.platform.is.mobile) {
         this.$q.notify({
           message: "监测到safari平台上开启了音频可视化功能，注意移动端safari有bug，如果没有声音的话，请关闭音频可视化功能",

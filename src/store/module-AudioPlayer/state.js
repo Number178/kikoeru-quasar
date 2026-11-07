@@ -1,9 +1,10 @@
 import { LocalStorage } from 'quasar'
 import { Dark } from 'quasar'
-import { WorkListMode } from 'src/utils'
+import { WorkListMode, PlaybackRateOptions, DefaultPlaybackRate, isAudioEffectSupported } from 'src/utils'
 
 export const SWAP_SEEK_BUTTON_KEY = 'swap_seek_button'
 export const ENABLE_VISUALIZER_KEY = 'enable_visualizer'
+export const PLAYBACK_RATE_KEY = 'playback_rate_key'
 export const ENABLE_PIP_LYRICS = 'enable_pip_lyrics'
 export const ENABLE_VIDEO_SOURCE_KEY = 'enable_video_source'
 export const AI_SERVER_URL_KEY = 'ai_server_url'
@@ -35,6 +36,24 @@ function getLocalWorkListMode() {
     listMode = WorkListMode.WATERFALL
   }
   return listMode
+}
+
+// 未手动设置过高级音频模式时，按浏览器能力自动决定：
+// 支持音频节点环境（桌面 Chrome 等）默认开启，iOS WebKit 默认保持关闭
+function getLocalEnableVisualizer() {
+  if (LocalStorage.has(ENABLE_VISUALIZER_KEY)) {
+    return LocalStorage.getItem(ENABLE_VISUALIZER_KEY)
+  }
+  return isAudioEffectSupported()
+}
+
+function getLocalPlaybackRate() {
+  if (!LocalStorage.has(PLAYBACK_RATE_KEY)) {
+    return DefaultPlaybackRate
+  }
+  const rate = Number(LocalStorage.getItem(PLAYBACK_RATE_KEY))
+  const isSupportedRate = PlaybackRateOptions.some((option) => option.value === rate)
+  return isSupportedRate ? rate : DefaultPlaybackRate
 }
 
 export default function () {
@@ -75,7 +94,8 @@ export default function () {
     rewindSeekMode: false,
     forwardSeekMode: false,
     swapSeekButton: LocalStorage.has(SWAP_SEEK_BUTTON_KEY) && LocalStorage.getItem(SWAP_SEEK_BUTTON_KEY), // 交换进度按钮与切换按钮
-    enableVisualizer: LocalStorage.has(ENABLE_VISUALIZER_KEY) && LocalStorage.getItem(ENABLE_VISUALIZER_KEY), // 是否开启音频可视化
+    enableVisualizer: getLocalEnableVisualizer(), // 高级音频模式（音频节点/音效/倍速），未手动设置时按浏览器能力自动开启
+    playbackRate: getLocalPlaybackRate(), // 播放速度，仅在高级音频模式开启时可用
     enableVideoSource: LocalStorage.has(ENABLE_VIDEO_SOURCE_KEY) && LocalStorage.getItem(ENABLE_VIDEO_SOURCE_KEY), // 是否开启视频元素作为媒体源，用于在网页中播放视频格式的音频作品
     enableVideoSourcePIP: false, // 让videoSource进入画中画模式，每一次需要单独设置
     visualPlayerCoverUrl: '', // 可视化播放器的封面图

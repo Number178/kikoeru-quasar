@@ -68,13 +68,45 @@
       <q-btn flat size="lg" :icon="swapSeekButton ? rewindIcon : 'skip_previous'" @click.prevent.stop="swapSeekButton ? rewind(true) : previousTrack()" style="height: 60px; width: 60px" class="col-auto gt-xs"/>
       <q-btn flat size="lg" :icon="playingIcon" @click.prevent.stop="togglePlaying()" style="height: 60px; width: 60px" class="col-auto" />
       <q-btn flat size="lg" :icon="swapSeekButton ? forwardIcon : 'skip_next'" @click.prevent.stop="swapSeekButton ? forward(true) : nextTrack()" style="height: 60px; width: 60px" class="col-auto gt-xs"/>
+
+      <!--播放速度（仅高级音频模式开启时可用）-->
+      <q-btn
+        v-if="enableVisualizer"
+        flat
+        dense
+        size="sm"
+        padding="none sm"
+        aria-label="播放速度"
+        class="col-auto self-center playback-rate-btn non-selectable"
+        @click.stop
+      >
+        <span class="text-caption text-weight-medium">{{ playbackRateLabel }}</span>
+        <q-menu anchor="top middle" self="bottom middle" :offset="[0, 8]">
+          <q-list dense class="playback-rate-list">
+            <q-item
+              clickable
+              v-close-popup
+              v-for="option in playbackRateOptions"
+              :key="option.value"
+              :active="option.value === playbackRate"
+              active-class="text-primary"
+              @click="setPlaybackRate(option.value)"
+            >
+              <q-item-section avatar>
+                <q-icon :name="option.value === playbackRate ? 'done' : ''" size="xs" />
+              </q-item-section>
+              <q-item-section>{{ option.label }}</q-item-section>
+            </q-item>
+          </q-list>
+        </q-menu>
+      </q-btn>
     </div>
   </q-card >
 </template>
 
 <script>
 import { mapState, mapGetters, mapMutations } from 'vuex'
-import { formatSeconds } from '../utils'
+import { formatSeconds, PlaybackRateOptions } from '../utils'
 import Scrollable from 'components/Scrollable'
 import { debounce } from 'quasar';
 const OpState = {
@@ -153,6 +185,15 @@ export default {
       return this.state == OpState.horize;
     },
 
+    playbackRateOptions() {
+      return PlaybackRateOptions;
+    },
+
+    playbackRateLabel() {
+      const option = PlaybackRateOptions.find((item) => item.value === this.playbackRate);
+      return option ? option.label : '1.0×';
+    },
+
     ...mapState('AudioPlayer', [
       'hide',
       'playing',
@@ -161,7 +202,9 @@ export default {
       'volume',
       'swapSeekButton',
       'rewindSeekTime',
-      'forwardSeekTime'
+      'forwardSeekTime',
+      'enableVisualizer',
+      'playbackRate',
     ]),
 
     ...mapGetters('AudioPlayer', [
@@ -244,6 +287,7 @@ export default {
       rewind: 'SET_REWIND_SEEK_MODE',
       forward: 'SET_FORWARD_SEEK_MODE',
       setNewCurrentTime: 'SET_NEW_CURRENT_TIME',
+      setPlaybackRate: 'SET_PLAYBACK_RATE',
     }),
 
     showAudioPlayer() {
@@ -473,6 +517,15 @@ export default {
 .work-name {
   opacity: 0.7;
   white-space: nowrap;
+}
+
+.playback-rate-btn {
+  min-width: 44px;
+  opacity: 0.9;
+}
+
+.playback-rate-list {
+  min-width: 104px;
 }
 
 

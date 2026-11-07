@@ -461,6 +461,52 @@ export const InitTranscodeFromTypesDict = {
   mp4: false,
 };
 
+// 播放器支持的倍速档位（仅在高级音频模式开启时可用）
+export const PlaybackRateOptions = [
+  { value: 0.5, label: '0.5×' },
+  { value: 0.75, label: '0.75×' },
+  { value: 1.0, label: '1.0×' },
+  { value: 1.25, label: '1.25×' },
+  { value: 1.5, label: '1.5×' },
+  { value: 2.0, label: '2.0×' },
+];
+export const DefaultPlaybackRate = 1.0;
+
+// 判断当前环境是否具备开启高级音频模式所需的 Web Audio 能力。
+// 此前默认关闭是因为 iOS WebKit 的音频节点支持不完整（会出现无声/卡顿），
+// 现在在支持良好的环境（如桌面 Chrome）中默认开启，iOS 仍保持默认关闭。
+export function isAudioEffectSupported() {
+  try {
+    if (typeof window === 'undefined') return false;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return false;
+
+    const requiredMethods = [
+      'createMediaElementSource',
+      'createAnalyser',
+      'createChannelSplitter',
+      'createChannelMerger',
+      'createGain',
+    ];
+    if (!requiredMethods.every((method) => typeof AudioContextClass.prototype[method] === 'function')) {
+      return false;
+    }
+
+    return !isIOSDevice();
+  } catch (error) {
+    console.warn('detect audio effect support failed: ', error);
+    return false;
+  }
+}
+
+function isIOSDevice() {
+  if (typeof navigator === 'undefined') return false;
+  const userAgent = navigator.userAgent || '';
+  if (/iphone|ipad|ipod/i.test(userAgent)) return true;
+  // iPadOS 13+ 默认使用 macOS 桌面版 UA，通过触摸点数区分
+  return /macintosh/i.test(userAgent) && (navigator.maxTouchPoints || 0) > 1;
+}
+
 // 以 : 分隔的标准时间字符串，例如：1:23:56、45:56、00:23
 export function formatSeconds(seconds, showMillis = false) {
   const hours = Math.floor(seconds / 3600);
