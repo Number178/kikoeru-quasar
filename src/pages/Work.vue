@@ -3,7 +3,16 @@
     <WorkDetails :metadata="metadata" @reset="requestData()" @resumeHistroy="resumeMetadataPlayHistroy" @translateCwd="translateCwd" />
     <!-- <WorkQueue :queue="tracks" :editable="false" /> -->
     <RelatedWorks :metadata="metadata" />
-    <WorkTree ref="workTree" :tree="tree" :metadata="metadata" :editable="false" :importantTreePathArr="importantTreePathArr" />
+    <WorkTree
+      ref="workTree"
+      :tree="tree"
+      :metadata="metadata"
+      :editable="false"
+      :importantTreePathArr="importantTreePathArr"
+      :writable="treeWritable"
+      :file-ops-supported="fileOpsSupported"
+      @refresh="requestTracks"
+    />
   </div>
 </template>
 
@@ -37,6 +46,8 @@ export default {
       },
       tree: [],
       importantTreePathArr: [],
+      treeWritable: false,
+      fileOpsSupported: false,
     }
   },
 
@@ -83,17 +94,39 @@ export default {
     },
 
     async requestTracks() {
+      let reportError = null;
       try {
-        const response = await this.$axios.get(`/api/tracks/${this.workid}`);
-        this.tree = response.data;
-        this.importantTreePathArr = getImportantPathArr(response.data);
+        // 新接口返回真实磁盘树（含空文件夹/未入库文件），并带 writable 标记
+        const response = await this.$axios.get(`/api/files/${this.workid}/tree`);
+        this.tree = response.data.tree || [];
+        this.treeWritable = response.data.writable !== false;
+        this.fileOpsSupported = true;
+        this.importantTreePathArr = getImportantPathArr(this.tree);
+        return;
       } catch (error) {
-        if (error.response) {
-          // 请求已发出，但服务器响应的状态码不在 2xx 范围内
-          this.showErrNotif(error.response.data.error || `${error.response.status} ${error.response.statusText}`)
+        const status = error.response && error.response.status;
+        // 老服务器没有 /api/files/:id/tree：回退到原 /api/tracks/:id，只读展示
+        if (status === 404 || status === 501) {
+          try {
+            const fallback = await this.$axios.get(`/api/tracks/${this.workid}`);
+            this.tree = fallback.data;
+            this.treeWritable = true;
+            this.fileOpsSupported = false;
+            this.importantTreePathArr = getImportantPathArr(this.tree);
+            return;
+          } catch (fallbackError) {
+            reportError = fallbackError;
+          }
         } else {
-          this.showErrNotif(error.message || error)
+          reportError = error;
         }
+      }
+
+      if (reportError.response) {
+        // 请求已发出，但服务器响应的状态码不在 2xx 范围内
+        this.showErrNotif(reportError.response.data.error || `${reportError.response.status} ${reportError.response.statusText}`)
+      } else {
+        this.showErrNotif(reportError.message || reportError)
       }
     },
 

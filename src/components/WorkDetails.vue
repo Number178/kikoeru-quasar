@@ -210,10 +210,13 @@
 
           <q-item clickable v-close-popup :disable="isRemoteWork" @click="fixGBKShiftJISEncodingBug(false)">
             <q-item-section avatar>
-              <q-avatar icon="warning" text-color="negative"/>
+              <q-avatar icon="warning" text-color="warning"/>
             </q-item-section>
             <q-item-section>
-              <q-item-label>修复此作品下的GBK乱码问题</q-item-label>
+              <q-item-label class="text-warning">修复此作品下的GBK乱码问题</q-item-label>
+              <q-item-label caption class="text-blue">
+                整部作品强制转换；更推荐在文件列表中右键单个文件/文件夹预览修复
+              </q-item-label>
               <q-item-label v-if="isRemoteWork" caption class="text-blue">
                 该作品位于只读的远程媒体库，不支持重命名文件
               </q-item-label>
@@ -432,8 +435,8 @@ export default {
       }
       this.progress = newMetaData.progress;
 
-      // 极个别作品没有标签
-      if (newMetaData.tags && newMetaData.tags[0].name === null) {
+      // 极个别作品没有标签（自定义作品 tags 可能为空数组）
+      if (newMetaData.tags && newMetaData.tags.length > 0 && newMetaData.tags[0].name === null) {
         this.showTags = false;
       }
 
