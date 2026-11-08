@@ -90,7 +90,7 @@
       :class="{ 'work-tree-batch-reveal--open': selectionMode }"
     >
       <div class="work-tree-batch-reveal__inner">
-        <div class="work-tree-batch-bar bg-grey-2 text-black q-mb-sm rounded-borders">
+        <div class="work-tree-batch-bar q-mb-sm rounded-borders">
           <q-icon name="checklist" class="q-mr-sm" />
           <span class="text-weight-medium q-mr-sm">已选择 {{ selectedPaths.length }} 项</span>
           <q-btn-group class="work-tree-batch-group shadow-4">
@@ -1545,6 +1545,13 @@ export default {
   align-items: center;
   justify-content: flex-end;
   padding: 8px 16px;
+  background: #eeeeee;
+  color: #000000;
+}
+
+body.body--dark .work-tree-batch-bar {
+  background: #424242;
+  color: #ffffff;
 }
 
 .work-tree-batch-group {
