@@ -217,7 +217,7 @@
             </q-item-section>
           </q-item>
 
-          <q-item clickable v-close-popup :disable="isRemoteWork" @click="fixGBKShiftJISEncodingBug(false)">
+          <q-item v-if="!isRemoteWork" clickable v-close-popup @click="fixGBKShiftJISEncodingBug(false)">
             <q-item-section avatar>
               <q-avatar icon="warning" text-color="warning"/>
             </q-item-section>
@@ -225,9 +225,6 @@
               <q-item-label class="text-warning">修复此作品下的GBK乱码问题</q-item-label>
               <q-item-label caption class="text-blue">
                 整部作品强制转换；更推荐在文件列表中右键单个文件/文件夹预览修复
-              </q-item-label>
-              <q-item-label v-if="isRemoteWork" caption class="text-blue">
-                该作品位于只读的远程媒体库，不支持重命名文件
               </q-item-label>
             </q-item-section>
           </q-item>

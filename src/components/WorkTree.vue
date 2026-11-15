@@ -86,6 +86,7 @@
 
     <!-- 文件操作/多选状态与批量操作 -->
     <div
+      v-if="fileOpsEnabled"
       class="work-tree-batch-reveal"
       :class="{ 'work-tree-batch-reveal--open': selectionMode }"
     >
@@ -519,7 +520,12 @@ export default {
     },
 
     fileOpsEnabled (enabled) {
-      if (enabled) this.measureFileActionsWidth();
+      if (enabled) {
+        this.measureFileActionsWidth()
+      } else if (this.selectionMode || this.fileActionsExpanded) {
+        // 从可写作品切到远程/不支持文件操作的作品时，退出残留的选择状态
+        this.exitSelectionMode()
+      }
     },
 
     pathKey (value, oldValue) {
@@ -567,7 +573,6 @@ export default {
     },
 
     fileOpsHint () {
-      if (this.writable === false) return '远程只读，文件操作不可用'
       if (!this.fileOpsSupported) return '当前服务器不支持文件管理接口'
       return ''
     },
