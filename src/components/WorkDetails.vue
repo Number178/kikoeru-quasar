@@ -181,6 +181,9 @@
       <q-btn-dropdown dense color="cyan q-mt-sm shadow-4 q-mx-xs q-px-sm" label="更多">
         <q-list>
           <q-item clickable v-close-popup @click="scanWorkFile">
+            <q-item-section avatar>
+              <q-avatar icon="folder_open" text-color="primary"/>
+            </q-item-section>
             <q-item-section>
               <q-item-label>扫描本地文件</q-item-label>
             </q-item-section>
@@ -197,12 +200,18 @@
           </q-item>
 
           <q-item clickable v-close-popup @click="recoverOriginCover">
+            <q-item-section avatar>
+              <q-avatar icon="restore" text-color="primary"/>
+            </q-item-section>
             <q-item-section>
               <q-item-label>恢复原始作品封面</q-item-label>
             </q-item-section>
           </q-item>
 
           <q-item clickable v-close-popup @click="fetchCover">
+            <q-item-section avatar>
+              <q-avatar icon="image" text-color="primary"/>
+            </q-item-section>
             <q-item-section>
               <q-item-label>抓取封面</q-item-label>
             </q-item-section>
