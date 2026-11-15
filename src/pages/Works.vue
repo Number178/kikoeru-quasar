@@ -451,7 +451,7 @@ export default {
 
     // 搜索文本是否为番号相关
     isAdvanceKeywordCode() {
-      return /^(RJ|BJ|VJ)?(\d{6}|\d{8})$/i.test(this.editKeyword);
+      return /^(RJ|BJ|VJ|CC)?(\d{6,8})$/i.test(this.editKeyword);
     },
 
     // 所有备选项
@@ -581,6 +581,7 @@ export default {
 
     async requestWorksQueue() {
       this.isLoading = true;
+      const isSearchApi = this.urlDetect === '/api/search'
       
       const params = {
         page: this.pagination.currentPage + 1 || 1,
@@ -589,13 +590,15 @@ export default {
         nsfw: parseInt(this.nsfwOption.replace("nsfw_", "")), // 'nsfw_0' => 0, 'nsfw_1' => 1, 'nsfw_2' => 2
         lyric: this.lyricOption === null ? "" : this.lyricOption.map(o => o.replace("lyric_", "")).sort().join("_"), // ["lyric_local", "lyric_ai"] => "ai_local"
         seed: this.seed,
-        isAdvance: this.isAdvanceSearch ? 1 : 0
       }
 
-      if (this.isAdvanceSearch) {
-        params.keyword = JSON.stringify(this.advanceSearchKeywords, null, 0)
-      } else if (this.$route.query.keyword) {
-        params.keyword = this.$route.query.keyword
+      if (isSearchApi) {
+        // 统一走高级搜索：普通搜索也包成单条 fuzzy 条件，数字/番号由服务端自动转 CODE
+        const conditions = this.isAdvanceSearch
+          ? this.advanceSearchKeywords
+          : [{ t: AdvanceSearchCondType.FUZZY, d: String(this.$route.query.keyword || '') }]
+        params.isAdvance = 1
+        params.keyword = JSON.stringify(conditions, null, 0)
       }
 
       try {
