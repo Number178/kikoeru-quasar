@@ -887,6 +887,9 @@ export default {
   min-width: 0
   border-left: 1px solid #e0e0e0
 
+  body.body--dark &
+    border-left-color: #333
+
 .edit-meta-drawer-backdrop
   position: absolute
   top: 0
@@ -907,7 +910,7 @@ export default {
   align-items: center
   padding: 10px 4px
   border-radius: 8px 0 0 8px
-  background: #027be3
+  background: var(--q-color-primary)
   color: #fff
   cursor: pointer
   user-select: none
@@ -944,6 +947,9 @@ export default {
     transition: transform .25s ease
     pointer-events: none
     z-index: 10
+
+    body.body--dark &
+      background: #1d1d1d
 
     .q-pa-md
       padding-right: 40px
