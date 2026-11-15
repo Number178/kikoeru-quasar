@@ -394,20 +394,40 @@ export default {
   },
 
   computed: {
-    urlDetect () {
+    // 普通关键字、tag/va/circle 过滤都转换成统一搜索条件
+    searchConditions () {
       const query = this.$route.query
       if (query.circleId) {
-        return `/api/circles/${this.$route.query.circleId}/works`
-      } else if (query.tagId) {
-        return `/api/tags/${this.$route.query.tagId}/works`
-      } else if (query.vaId) {
-        return `/api/vas/${this.$route.query.vaId}/works`
-      } else if (query.keyword || this.isAdvanceSearch || this.$route.path == '/search') {
-        // keyword should pass in as a query param later
-        return `/api/search`
-      } else {
-        return '/api/works'
+        return [{ t: AdvanceSearchCondType.CIRCLE, d: String(query.circleId) }]
       }
+      if (query.tagId) {
+        return [{ t: AdvanceSearchCondType.TAG, d: String(query.tagId) }]
+      }
+      if (query.vaId) {
+        return [{ t: AdvanceSearchCondType.VA, d: String(query.vaId) }]
+      }
+      if (this.isAdvanceSearch) {
+        return this.advanceSearchKeywords
+      }
+      if (query.keyword) {
+        return [{ t: AdvanceSearchCondType.FUZZY, d: String(query.keyword) }]
+      }
+      return []
+    },
+
+    // 只要过滤条件变化就重新搜索；urlDetect 在 tag/va/circle 之间切换时不会变化
+    searchQueryKey () {
+      const query = this.$route.query
+      return [query.circleId || '', query.tagId || '', query.vaId || '', query.keyword || ''].join('|')
+    },
+
+    urlDetect () {
+      const query = this.$route.query
+      if (query.circleId || query.tagId || query.vaId || query.keyword
+        || this.isAdvanceSearch || this.$route.path == '/search') {
+        return `/api/search`
+      }
+      return '/api/works'
     },
 
     advanceSearchBarHint() {
@@ -549,6 +569,19 @@ export default {
       this.reset()
     },
 
+    searchQueryKey () {
+      // route.name 的变化可能和 query 同一次导航发生，先同步 isAdvanceSearch 再 reset
+      this.checkAdvanceSearchMode()
+      if (this.workListMode === WorkListMode.WATERFALL) {
+        // 瀑布流 reset 内部会 refreshPageTitle
+        this.reset()
+      } else {
+        // 分页模式 reset 不刷新标题，需要单独刷新
+        this.refreshPageTitle()
+        this.reset()
+      }
+    },
+
     '$route.name': {
       handler: function() {
         // 高级搜索模式通过route.name进行判断，因此当这个属性变化的时候，需要及时更新状态，
@@ -558,10 +591,6 @@ export default {
       },
       deep: true,
       immediate: true
-    },
-
-    '$route.query.keyword'() {
-      this.reset()
     },
 
     '$route.query.page'() {
@@ -593,12 +622,9 @@ export default {
       }
 
       if (isSearchApi) {
-        // 统一走高级搜索：普通搜索也包成单条 fuzzy 条件，数字/番号由服务端自动转 CODE
-        const conditions = this.isAdvanceSearch
-          ? this.advanceSearchKeywords
-          : [{ t: AdvanceSearchCondType.FUZZY, d: String(this.$route.query.keyword || '') }]
+        // 统一走高级搜索：普通关键字和 tag/va/circle 过滤都包成单条件
         params.isAdvance = 1
-        params.keyword = JSON.stringify(conditions, null, 0)
+        params.keyword = JSON.stringify(this.searchConditions, null, 0)
       }
 
       try {
