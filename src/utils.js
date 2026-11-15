@@ -200,9 +200,15 @@ export const ServerApi = {
     return response.data;
   },
 
-  // 保存meta信息，包括 title、tags、vas
+  // 保存meta信息，包括 title、tags、vas 等 static + dynamic 字段
   async saveEditMeta(workId, meta) {
     const response = await axios.post(`/api/edit/work/${workId}`, meta);
+    return response.data;
+  },
+
+  // 拉取 DLsite 最新元数据（只读预览，不写库）
+  async getDlsiteMeta(workId) {
+    const response = await axios.get(`/api/edit/work/${workId}/dlsite`);
     return response.data;
   },
 
