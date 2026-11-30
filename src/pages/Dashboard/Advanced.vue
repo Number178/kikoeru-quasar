@@ -516,6 +516,92 @@
 
     <q-card class="q-ma-md">
       <q-toolbar>
+        <q-toolbar-title>Kikoeta 歌词回写</q-toolbar-title>
+      </q-toolbar>
+
+      <q-list>
+        <q-item>
+          <q-item-section>
+            <q-item-label>允许外部客户端回写 AI 歌词</q-item-label>
+            <q-item-label caption>
+              开启后，授权客户端可把 AI 翻译歌词写成与音轨同名的 &lt;音轨名&gt;.kikoeta.lrc 文件，播放时会自动匹配
+            </q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <q-toggle v-model="kikoetaWriteback.enabled" dense />
+          </q-item-section>
+        </q-item>
+
+        <q-item v-if="kikoetaWriteback.enabled">
+          <q-item-section>
+            <q-item-label>回写验证方式</q-item-label>
+            <q-item-label caption>
+              {{ config.auth ? '选择「账号 + 密钥」时，回写需要管理员账号并携带写回密钥' : '站点未开启用户验证，任何能访问服务器的客户端都可以回写' }}
+            </q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <q-btn-toggle
+              v-model="kikoetaWriteback.authMode"
+              no-caps
+              rounded
+              unelevated
+              toggle-color="primary"
+              text-color="primary"
+              :options="[
+                { label: '站点账号', value: 'account' },
+                { label: '账号 + 密钥', value: 'account_and_key' },
+              ]"
+            />
+          </q-item-section>
+        </q-item>
+
+        <q-item v-if="kikoetaWriteback.enabled && kikoetaWriteback.authMode === 'account_and_key'">
+          <q-item-section>
+            <q-item-label>回写密钥</q-item-label>
+            <q-item-label caption>
+              16 位英文字母或数字，服务端只保存哈希；{{ kikoetaWriteback.hasKey ? '已设置密钥，留空表示不修改' : '尚未设置密钥' }}
+            </q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <div class="row items-center no-wrap">
+              <q-input
+                v-model="kikoetaWritebackKey"
+                :type="showWritebackKey ? 'text' : 'password'"
+                maxlength="16"
+                style="max-width: 220px;"
+                :placeholder="kikoetaWriteback.hasKey ? '留空不修改' : '16 位密钥'"
+                :rules="[val => !val || /^[A-Za-z0-9]{16}$/.test(val) || '密钥必须是 16 位英文字母或数字']"
+              >
+                <template v-slot:append>
+                  <q-icon
+                    :name="showWritebackKey ? 'visibility_off' : 'visibility'"
+                    class="cursor-pointer"
+                    @click="showWritebackKey = !showWritebackKey"
+                  />
+                </template>
+              </q-input>
+              <q-btn
+                dense
+                flat
+                no-caps
+                color="primary"
+                label="随机生成"
+                class="q-ml-sm"
+                @click="generateWritebackKey"
+              >
+                <q-tooltip>生成随机的 16 位密钥并显示明文</q-tooltip>
+              </q-btn>
+            </div>
+          </q-item-section>
+        </q-item>
+      </q-list>
+    </q-card>
+
+    <q-card class="q-ma-md">
+      <q-toolbar>
         <q-toolbar-title>安全设置</q-toolbar-title>
       </q-toolbar>
 
@@ -606,6 +692,9 @@ export default {
       config: {},
       loading: false,
       refreshTagsLoading: false,
+      kikoetaWriteback: { enabled: false, authMode: 'account', hasKey: false },
+      kikoetaWritebackKey: '',
+      showWritebackKey: false,
       rewindSeekTime: '5',
       forwardSeekTime: '30',
       darkModeTemp: 'auto',
@@ -682,6 +771,9 @@ export default {
           // Integer => String
           this.rewindSeekTime = this.config.rewindSeekTime.toString()
           this.forwardSeekTime = this.config.forwardSeekTime.toString()
+          // 开启用户验证前保存的回写设置（服务端只返回 enabled/hasKey/authMode）
+          this.kikoetaWriteback = response.data.kikoetaWriteback || { enabled: false, authMode: 'account', hasKey: false }
+          this.kikoetaWritebackKey = ''
         })
         .catch((error) => {
           if (error.response) {
@@ -702,10 +794,20 @@ export default {
 
       this.loading = true
       this.$axios.put('/api/config/admin', {
-        config: this.config
+        config: this.config,
+        kikoetaWriteback: {
+          enabled: this.kikoetaWriteback.enabled,
+          authMode: this.kikoetaWriteback.authMode,
+          // 留空表示沿用服务端已保存的密钥
+          key: (this.kikoetaWritebackKey || '').trim()
+        }
       })
         .then((response) => {
           this.loading = false
+          if (response.data.kikoetaWriteback) {
+            this.kikoetaWriteback = response.data.kikoetaWriteback
+            this.kikoetaWritebackKey = ''
+          }
           this.showSuccNotif(response.data.message)
         })
         .catch((error) => {
@@ -737,6 +839,19 @@ export default {
 
     changeEnableShowRecent(value) {
       this.$store.commit('AudioPlayer/SET_ENABLE_SHOW_RECENT', value);
+    },
+
+    generateWritebackKey() {
+      // 16 位安全随机密钥；浏览器不支持 crypto 时退回 Math.random
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+      const values = new Uint32Array(16)
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(values)
+      } else {
+        for (let i = 0; i < values.length; i++) values[i] = Math.floor(Math.random() * 0xffffffff)
+      }
+      this.kikoetaWritebackKey = Array.from(values, (value) => chars[value % chars.length]).join('')
+      this.showWritebackKey = true
     },
 
     async uncensorTags() {
