@@ -22,7 +22,7 @@
 
     <div v-if="lyricList.length > 0" class="absolute-top-right transparent" style="padding: 0px;">
       <q-chip v-for="lyric in lyricList" :key="lyric" dense square color="green-7" text-color="white" class="q-ma-sm shadow-3">
-        {{ {ai: "AI歌词", local: "本地歌词"}[lyric] }}
+        {{ {ai: "AI歌词", local: "本地歌词", writeback: "回传歌词"}[lyric] }}
       </q-chip>
     </div>
 
@@ -66,7 +66,7 @@ export default {
       required: true
     },
 
-    lyric_status: { // "", "ai", "local", "ai_local"
+    lyric_status: { // "", "ai", "local", "writeback", "ai_local_writeback" ...
       type: String,
       require: true,
     },
