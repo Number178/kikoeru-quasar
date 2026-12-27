@@ -461,11 +461,6 @@ export default {
           inactive: false,
         },
         {
-          value: "lyric_writeback",
-          label: "回传歌词",
-          inactive: false,
-        },
-        {
           value: "lyric_no",
           label: "无歌词",
           inactive: false,
