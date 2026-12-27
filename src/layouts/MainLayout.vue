@@ -146,6 +146,26 @@
             v-ripple
             exact
             active-class="text-deep-purple text-weight-medium"
+            @click="showFileWriteDialog = true"
+            v-if="authEnabled"
+          >
+            <q-item-section avatar>
+              <q-icon name="edit" />
+            </q-item-section>
+
+            <q-item-section>
+              <q-item-label class="text-subtitle1">
+                文件写入
+              </q-item-label>
+              <q-item-label caption>{{ allowFileWrite ? '已开启' : '已关闭' }}</q-item-label>
+            </q-item-section>
+          </q-item>
+
+          <q-item
+            clickable
+            v-ripple
+            exact
+            active-class="text-deep-purple text-weight-medium"
             @click="confirm = true"
             v-if="authEnabled"
           >
@@ -163,6 +183,36 @@
         </q-list>
       </q-scroll-area>
     </q-drawer>
+
+    <q-dialog v-model="showFileWriteDialog">
+      <q-card style="min-width: 320px; max-width: 420px;">
+        <q-card-section class="row items-center q-pb-none">
+          <div class="text-h6">作品文件写入权限</div>
+          <q-space />
+          <q-btn icon="close" flat round dense v-close-popup />
+        </q-card-section>
+
+        <q-card-section class="q-gutter-y-sm">
+          <div class="text-body2">
+            当前账号：<strong>{{ userName }}</strong>（{{ userGroup }}）
+          </div>
+          <q-toggle
+            :value="allowFileWrite"
+            :disable="updatingSelfFileWrite"
+            color="primary"
+            label="允许修改/上传作品文件"
+            @input="toggleSelfFileWrite"
+          />
+          <div class="text-caption text-grey">
+            控制当前账号是否可调用作品文件写入接口（上传、重命名、新建目录、移动、复制、删除、GBK 修复）。管理员默认开启，其他账号默认关闭，修改后立即生效。
+          </div>
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="关闭" color="primary" v-close-popup />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
 
     <q-dialog v-model="confirm" persistent>
       <q-card>
@@ -241,6 +291,8 @@ export default {
       drawerOpen: false,
       miniState: true,
       confirm: false,
+      showFileWriteDialog: false,
+      updatingSelfFileWrite: false,
       randId: null,
       showTimer: false,
       showScroller: false,
@@ -348,7 +400,9 @@ export default {
 
     ...mapState('User', {
       userName: 'name',
-      authEnabled: 'auth'
+      userGroup: 'group',
+      authEnabled: 'auth',
+      allowFileWrite: 'allowFileWrite'
     }),
     
     ...mapState('AudioPlayer', [
@@ -499,6 +553,31 @@ export default {
     logout () {
       this.$q.localStorage.set('jwt-token', '')
       this.$router.push('/login')
+    },
+
+    toggleSelfFileWrite (val) {
+      this.updatingSelfFileWrite = true
+      this.$axios.put('/api/credentials/user/file-write', {
+        allowFileWrite: val
+      })
+        .then((res) => {
+          this.$store.commit('User/SET_ALLOW_FILE_WRITE', val)
+          this.showSuccNotif(res.data.message || '文件写入权限已更新.')
+        })
+        .catch((error) => {
+          if (error.response) {
+            if (error.response.status === 403) {
+              this.showWarnNotif(error.response.data.error)
+            } else {
+              this.showErrNotif(error.response.data.error || `${error.response.status} ${error.response.statusText}`)
+            }
+          } else {
+            this.showErrNotif(error.message || error)
+          }
+        })
+        .finally(() => {
+          this.updatingSelfFileWrite = false
+        })
     },
 
     back () {

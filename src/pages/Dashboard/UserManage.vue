@@ -54,6 +54,13 @@
             :rules="[ val => val.length >= 5 || '密码长度至少为 5' ]"
           />
 
+          <q-toggle
+            v-model="newuser.allowFileWrite"
+            color="primary"
+            label="允许写入作品文件"
+            class="q-mb-sm"
+          />
+
           <div class="row justify-end">
             <q-btn :loading="loadingAddNewUser" type="submit" color="primary" label="添加" />
           </div>
@@ -62,6 +69,9 @@
     </q-card>
 
     <q-card class="q-ma-md q-pa-sm">
+      <div class="text-caption text-grey q-px-sm q-pb-xs">
+        开启用户验证后生效；未开启用户验证时默认允许所有写入操作
+      </div>
       <q-table
         title="所有用户"
         :data="users"
@@ -70,7 +80,18 @@
         :selected-rows-label="getSelectedString"
         selection="multiple"
         :selected.sync="selected"
-      />
+      >
+        <template v-slot:body-cell-allowFileWrite="props">
+          <q-td :props="props">
+            <q-toggle
+              :value="Boolean(props.row.allowFileWrite)"
+              :disable="Boolean(updatingFileWrite[props.row.name])"
+              color="primary"
+              @input="(val) => toggleUserFileWrite(props.row, val)"
+            />
+          </q-td>
+        </template>
+      </q-table>
       <div class="row justify-end">
         <q-btn :loading="loadingDeleteUsers" :disable="selected.length === 0" @click="confirm = true" color="primary" label="删除" />
       </div>
@@ -103,14 +124,17 @@ export default {
       columns: [
         { name: 'desc', required: true, label: '用户名', align: 'left', field: 'name', sortable: true },
         { name: 'calories', required: true, label: '用户组', align: 'center', field: 'group', sortable: true },
+        { name: 'allowFileWrite', label: '允许写入作品文件', align: 'center', field: 'allowFileWrite', sortable: true },
       ],
       users: [],
+      updatingFileWrite: {},
       loadingDeleteUsers: false,
 
       newuser: {
         name: '',
         password: '',
-        group: 'user'
+        group: 'user',
+        allowFileWrite: false
       },
       groups: ['user', 'guest'],
       loadingAddNewUser: false,
@@ -134,10 +158,16 @@ export default {
       this.$axios.post('/api/credentials/user', {
         name: this.newuser.name,
         password: this.newuser.password,
-        group: this.newuser.group
+        group: this.newuser.group,
+        allowFileWrite: this.newuser.allowFileWrite
       })
         .then((response) => {
-          this.users.push(this.newuser)
+          this.newuser = {
+            name: '',
+            password: '',
+            group: 'user',
+            allowFileWrite: false
+          }
           this.loadingAddNewUser = false
           this.showSuccNotif(response.data.message)
           this.requestUsers()
@@ -145,15 +175,46 @@ export default {
         .catch((error) => {
           this.loadingAddNewUser = false
           // 请求已发出，但服务器响应的状态码不在 2xx 范围内
-          if (error.response.status === 422) {
+          if (error.response && error.response.status === 422) {
             this.showErrNotif(error.response.data.errors[0].msg)
-          } else if (error.response.status === 403) {
+          } else if (error.response && error.response.status === 403) {
             this.showWarnNotif(error.response.data.error)
-          } else {
+          } else if (error.response) {
             this.showErrNotif(error.response.data.error || `${error.response.status} ${error.response.statusText}`)
+          } else {
+            this.showErrNotif(error.message || error)
           }
         })
 
+    },
+
+    toggleUserFileWrite (row, val) {
+      this.$set(this.updatingFileWrite, row.name, true)
+      this.$axios.put('/api/credentials/user/file-write', {
+        name: row.name,
+        allowFileWrite: val
+      })
+        .then((response) => {
+          this.$set(row, 'allowFileWrite', val)
+          if (row.name === this.$store.state.User.name) {
+            this.$store.commit('User/SET_ALLOW_FILE_WRITE', val)
+          }
+          this.showSuccNotif(response.data.message)
+        })
+        .catch((error) => {
+          if (error.response) {
+            if (error.response.status === 403) {
+              this.showWarnNotif(error.response.data.error)
+            } else {
+              this.showErrNotif(error.response.data.error || `${error.response.status} ${error.response.statusText}`)
+            }
+          } else {
+            this.showErrNotif(error.message || error)
+          }
+        })
+        .finally(() => {
+          this.$set(this.updatingFileWrite, row.name, false)
+        })
     },
 
     deleteUsers () {
